@@ -6,6 +6,8 @@ from datetime import datetime
 import requests
 import streamlit as st
 
+from nexus_core import MemoryStore, safe_calculate
+
 APP_NAME = "NEXUS AI"
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELS_URL = "https://openrouter.ai/api/v1/models"
@@ -13,6 +15,7 @@ REQUEST_TIMEOUT = 90
 MAX_FILE_CHARS = 25000
 MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
+MEMORY_STORE = MemoryStore()
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
@@ -213,6 +216,30 @@ with st.sidebar:
     if st.button("Hapus seluruh chat", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
+    with st.expander("🧠 Memori jangka panjang", expanded=False):
+        st.caption("Memori disimpan lokal di SQLite. NEXUS hanya mengingat hal yang kamu simpan sendiri.")
+        memory_draft = st.text_area("Simpan informasi untuk diingat", max_chars=2000, key="memory_draft")
+        if st.button("Simpan memori", key="save_memory", use_container_width=True):
+            try:
+                MEMORY_STORE.add(memory_draft)
+                st.success("Memori tersimpan.")
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
+        saved_memories = MEMORY_STORE.list(limit=20)
+        if saved_memories:
+            st.caption(f"{len(saved_memories)} memori terbaru")
+            for item in saved_memories:
+                st.markdown(f"**#{item['id']}** · {item['content']}")
+                if st.button("Hapus", key=f"delete_memory_{item['id']}"):
+                    MEMORY_STORE.delete(item["id"])
+                    st.rerun()
+            if st.button("Hapus semua memori", key="clear_memories", use_container_width=True):
+                MEMORY_STORE.clear()
+                st.rerun()
+        else:
+            st.caption("Belum ada memori tersimpan.")
+
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 
@@ -231,6 +258,14 @@ st.markdown("""
   <span class="nx-chip">FREE MODELS</span>
 </div>
 """, unsafe_allow_html=True)
+
+with st.expander("🧰 Tools cepat · Kalkulator", expanded=False):
+    expression = st.text_input("Ekspresi", placeholder="Contoh: sqrt(144) + 25 * 2", key="calc_expression")
+    if st.button("Hitung", key="calculate_expression"):
+        try:
+            st.success(f"Hasil: {safe_calculate(expression)}")
+        except Exception as exc:
+            st.error(str(exc))
 
 with st.expander("＋ Lampirkan dokumen", expanded=False):
     uploaded = st.file_uploader(
@@ -290,6 +325,9 @@ if prompt:
         api_key = get_api_key()
         task, task_instruction = detect_task(prompt)
         history = build_history()
+        memory_context = MEMORY_STORE.context()
+        if memory_context:
+            task_instruction += "\\n\\nKonteks memori yang disimpan pengguna (gunakan hanya bila relevan):\\n" + memory_context
 
         with st.chat_message("assistant"):
             if st.session_state.mode == "AUTO":
@@ -328,7 +366,7 @@ if prompt:
                             model_name, result = ask_ai(
                                 api_key,
                                 model_id,
-                                [{"role": "system", "content": role_prompt}] + history,
+                                [{"role": "system", "content": role_prompt + ("\\n\\nKonteks memori pengguna:\\n" + memory_context if memory_context else "")}] + history,
                                 st.session_state.temperature,
                             )
                             results.append((role, model_name, result))

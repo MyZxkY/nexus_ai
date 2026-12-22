@@ -8,10 +8,12 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - **TEAM mode** dengan peran Analyst, Critic, dan Solution Designer serta sintesis jawaban.
 - Deteksi model gratis berdasarkan harga prompt dan completion yang dilaporkan katalog OpenRouter.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, dan JS.
-- Riwayat percakapan selama sesi dan ekspor JSON.
+- Workspace dengan riwayat percakapan persisten lokal dan ekspor JSON.
 - API key dari Streamlit Secrets atau environment variable.
 - Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
 - Kalkulator aman untuk operasi aritmetika dan fungsi matematika umum.
+- Pratinjau CSV dan ringkasan statistik kolom numerik.
+- AUTO fallback ke beberapa model gratis saat model utama gagal.
 - Batas panjang prompt untuk menjaga permintaan tetap terkendali.
 
 ## Menjalankan lokal
@@ -38,7 +40,7 @@ Untuk Streamlit Community Cloud, tambahkan key melalui **App settings → Secret
 
 ## Memori dan tools
 
-Memori tidak disimpan otomatis dari chat. Tambahkan sendiri melalui panel **Memori jangka panjang**; kamu dapat menghapus satu memori atau seluruhnya. Secara default database berada di `nexus_memory.db` dan file tersebut diabaikan Git. Lokasi database dapat diubah dengan environment variable `NEXUS_MEMORY_DB`.
+Memori tidak disimpan otomatis dari chat. Tambahkan sendiri melalui panel **Memori jangka panjang**; kamu dapat menghapus satu memori atau seluruhnya. Workspace menyimpan riwayat chat secara lokal, bisa dipilih kembali dari sidebar, dan dapat dihapus. Secara default database berada di `nexus_memory.db` dan file tersebut diabaikan Git. Lokasi database dapat diubah dengan environment variable `NEXUS_MEMORY_DB`.
 
 Penyimpanan SQLite cocok untuk penggunaan lokal atau server dengan disk persisten. Pada hosting dengan filesystem sementara, seperti sebagian konfigurasi cloud gratis, data dapat hilang saat instance dibangun ulang atau tidur. Untuk persistensi cloud lintas deployment diperlukan database eksternal; fitur tersebut sengaja belum ditambahkan agar tetap gratis dan tidak meminta kredensial tambahan.
 
@@ -46,7 +48,7 @@ Kalkulator di **Tools cepat** hanya menerima operasi dan fungsi matematika yang 
 
 ## Pemeriksaan otomatis
 
-GitHub Actions menjalankan instalasi dependensi, pemeriksaan sintaks Python, dan unit test untuk memori serta kalkulator pada setiap push ke `main` dan pull request.
+GitHub Actions menjalankan instalasi dependensi, pemeriksaan sintaks Python, dan unit test untuk memori, workspace, serta kalkulator pada setiap push ke `main` dan pull request.
 
 ## Biaya dan batas layanan
 

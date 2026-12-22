@@ -163,7 +163,7 @@ def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, availa
     for model_id in candidates[:4]:
         try:
             return ask_ai(api_key, model_id, messages, temperature)
-        except RuntimeError as exc:
+        except (RuntimeError, requests.RequestException) as exc:
             last_error = exc
             message = str(exc).lower()
             if any(token in message for token in ("api key", "401", "403", "402")):
@@ -242,6 +242,7 @@ with st.sidebar:
     if st.button("＋ Chat baru", use_container_width=True):
         st.session_state.conversation_id = WORKSPACE.create_conversation()
         st.session_state.messages = []
+        st.session_state.pop("workspace_conversation", None)
         st.rerun()
     if conversations:
         current_id = st.session_state.conversation_id
@@ -261,6 +262,7 @@ with st.sidebar:
             WORKSPACE.delete_conversation(st.session_state.conversation_id)
             st.session_state.conversation_id = WORKSPACE.create_conversation()
             st.session_state.messages = []
+            st.session_state.pop("workspace_conversation", None)
             st.rerun()
     with st.expander("🧠 Memori jangka panjang", expanded=False):
         st.caption("Memori disimpan lokal di SQLite. NEXUS hanya mengingat hal yang kamu simpan sendiri.")

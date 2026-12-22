@@ -11,6 +11,7 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELS_URL = "https://openrouter.ai/api/v1/models"
 REQUEST_TIMEOUT = 90
 MAX_FILE_CHARS = 25000
+MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
@@ -275,6 +276,10 @@ if prompt:
         except Exception as exc:
             st.error(f"Gagal membaca lampiran: {exc}")
             st.stop()
+
+    if len(prompt) > MAX_PROMPT_CHARS:
+        prompt = prompt[:MAX_PROMPT_CHARS]
+        st.warning(f"Pesan terlalu panjang dan dipotong menjadi {MAX_PROMPT_CHARS:,} karakter agar permintaan tetap stabil.")
 
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):

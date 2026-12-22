@@ -327,7 +327,7 @@ if prompt:
         history = build_history()
         memory_context = MEMORY_STORE.context()
         if memory_context:
-            task_instruction += "\\n\\nKonteks memori yang disimpan pengguna (gunakan hanya bila relevan):\\n" + memory_context
+            task_instruction += "\n\nKonteks memori yang disimpan pengguna (gunakan hanya bila relevan):\n" + memory_context
 
         with st.chat_message("assistant"):
             if st.session_state.mode == "AUTO":
@@ -366,7 +366,7 @@ if prompt:
                             model_name, result = ask_ai(
                                 api_key,
                                 model_id,
-                                [{"role": "system", "content": role_prompt + ("\\n\\nKonteks memori pengguna:\\n" + memory_context if memory_context else "")}] + history,
+                                [{"role": "system", "content": role_prompt + ("\n\nKonteks memori pengguna:\n" + memory_context if memory_context else "")}] + history,
                                 st.session_state.temperature,
                             )
                             results.append((role, model_name, result))

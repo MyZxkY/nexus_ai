@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime
 
+import pandas as pd
 import requests
 import streamlit as st
 
@@ -320,6 +321,17 @@ with st.expander("＋ Lampirkan dokumen", expanded=False):
     )
     if uploaded:
         st.caption(f"File siap dianalisis: {uploaded.name}")
+        if uploaded.name.lower().endswith(".csv"):
+            try:
+                preview = pd.read_csv(io.BytesIO(uploaded.getvalue()), nrows=5000)
+                st.caption(f"Pratinjau maksimal 5.000 baris · {len(preview.columns)} kolom")
+                st.dataframe(preview.head(100), use_container_width=True)
+                numeric = preview.select_dtypes(include="number")
+                if not numeric.empty:
+                    st.markdown("**Ringkasan kolom numerik**")
+                    st.dataframe(numeric.describe().round(3), use_container_width=True)
+            except Exception as exc:
+                st.warning(f"Pratinjau CSV tidak tersedia: {exc}")
 
 if not st.session_state.messages:
     st.markdown(

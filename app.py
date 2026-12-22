@@ -150,6 +150,27 @@ def ask_ai(api_key, model, messages, temperature):
         raise RuntimeError("Model mengirim jawaban kosong.")
     return data.get("model", model), str(content)
 
+
+def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, available_models):
+    """Try the selected model, then a few free alternatives for transient/model errors."""
+    candidates = [preferred_model]
+    candidates.extend(
+        item["id"] for item in available_models
+        if item.get("id") and item["id"] not in candidates
+    )
+    last_error = None
+    for model_id in candidates[:4]:
+        try:
+            return ask_ai(api_key, model_id, messages, temperature)
+        except RuntimeError as exc:
+            last_error = exc
+            message = str(exc).lower()
+            if any(token in message for token in ("api key", "401", "403", "402")):
+                raise
+    raise RuntimeError(
+        "Model utama dan model cadangan gagal. " + str(last_error or "Coba lagi nanti.")
+    )
+
 def detect_task(prompt):
     p = prompt.lower()
     if any(word in p for word in ("kode", "coding", "python", "javascript", "program", "website", "bug", "html")):
@@ -358,11 +379,12 @@ if prompt:
             if st.session_state.mode == "AUTO":
                 st.caption(f"✦ AUTO INTELLIGENCE · {task}")
                 with st.spinner("NEXUS sedang berpikir..."):
-                    used_model, answer = ask_ai(
+                    used_model, answer = ask_ai_with_fallback(
                         api_key,
                         st.session_state.model_id,
                         [{"role": "system", "content": task_instruction}] + history,
                         st.session_state.temperature,
+                        models,
                     )
                 st.markdown(answer)
                 st.caption(f"Powered by {used_model}")

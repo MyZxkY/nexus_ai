@@ -1,6 +1,7 @@
 """Core utilities for NEXUS AI: local memory and a safe calculator."""
 import ast
 import math
+import json
 from contextlib import contextmanager
 import os
 import sqlite3
@@ -134,3 +135,83 @@ def safe_calculate(expression):
     if isinstance(result, (int, float)) and not math.isfinite(result):
         raise ValueError("Hasil bukan angka terbatas.")
     return result
+
+
+
+class WorkspaceStore(MemoryStore):
+    """Local SQLite workspace for projects and persistent chat history."""
+
+    def __init__(self, path=None):
+        super().__init__(path)
+        with self._connect() as connection:
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS conversations (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    messages TEXT NOT NULL DEFAULT '[]',
+                    updated_at TEXT NOT NULL
+                )"""
+            )
+
+    def create_conversation(self, title="Percakapan baru"):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "INSERT INTO conversations(title, messages, updated_at) VALUES (?, '[]', ?)",
+                (str(title)[:100], datetime.now().isoformat(timespec="seconds")),
+            )
+            return cursor.lastrowid
+
+    def list_conversations(self, limit=40):
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT id, title, updated_at FROM conversations ORDER BY id DESC LIMIT ?",
+                (max(1, min(int(limit), 100)),),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def get_conversation(self, conversation_id):
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id, title, messages, updated_at FROM conversations WHERE id = ?",
+                (int(conversation_id),),
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            try:
+                item["messages"] = json.loads(item["messages"])
+            except (TypeError, ValueError):
+                item["messages"] = []
+            return item
+
+    def save_conversation(self, conversation_id, messages, title=None):
+        safe_messages = [
+            {"role": str(item.get("role", "user")), "content": str(item.get("content", "")),
+             **({"model": str(item["model"])} if item.get("model") else {})}
+            for item in messages[-100:]
+            if isinstance(item, dict) and item.get("role") in ("user", "assistant")
+        ]
+        with self._connect() as connection:
+            current = connection.execute(
+                "SELECT title FROM conversations WHERE id = ?", (int(conversation_id),)
+            ).fetchone()
+            if not current:
+                return False
+            new_title = title or current["title"]
+            if new_title == "Percakapan baru":
+                first_user = next((m["content"] for m in safe_messages if m["role"] == "user"), "")
+                if first_user:
+                    new_title = first_user[:70]
+            connection.execute(
+                "UPDATE conversations SET title = ?, messages = ?, updated_at = ? WHERE id = ?",
+                (str(new_title)[:100], json.dumps(safe_messages, ensure_ascii=False),
+                 datetime.now().isoformat(timespec="seconds"), int(conversation_id)),
+            )
+            return True
+
+    def delete_conversation(self, conversation_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM conversations WHERE id = ?", (int(conversation_id),)
+            )
+            return cursor.rowcount > 0

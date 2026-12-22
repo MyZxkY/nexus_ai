@@ -6,7 +6,7 @@ from datetime import datetime
 import requests
 import streamlit as st
 
-from nexus_core import MemoryStore, safe_calculate
+from nexus_core import WorkspaceStore, safe_calculate
 
 APP_NAME = "NEXUS AI"
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -15,7 +15,8 @@ REQUEST_TIMEOUT = 90
 MAX_FILE_CHARS = 25000
 MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
-MEMORY_STORE = MemoryStore()
+WORKSPACE = WorkspaceStore()
+MEMORY_STORE = WORKSPACE
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
@@ -55,6 +56,10 @@ for key, value in {
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
+
+if "conversation_id" not in st.session_state:
+    st.session_state.conversation_id = WORKSPACE.create_conversation()
+    st.session_state.messages = []
 
 def get_api_key():
     """Read key from Streamlit Secrets first, then environment variable."""
@@ -210,12 +215,31 @@ with st.sidebar:
     st.session_state.temperature = st.slider(
         "Kreativitas", 0.0, 1.5, float(st.session_state.temperature), 0.1
     )
+    conversations = WORKSPACE.list_conversations(limit=40)
+    conversation_map = {item["id"]: item["title"] for item in conversations}
     if st.button("＋ Chat baru", use_container_width=True):
+        st.session_state.conversation_id = WORKSPACE.create_conversation()
         st.session_state.messages = []
         st.rerun()
-    if st.button("Hapus seluruh chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
+    if conversations:
+        current_id = st.session_state.conversation_id
+        ids_for_select = [item["id"] for item in conversations]
+        if current_id not in ids_for_select:
+            current_id = ids_for_select[0]
+            st.session_state.conversation_id = current_id
+            loaded = WORKSPACE.get_conversation(current_id)
+            st.session_state.messages = loaded["messages"] if loaded else []
+        chosen_id = st.selectbox("Workspace · Riwayat chat", ids_for_select, index=ids_for_select.index(current_id), format_func=lambda item_id: conversation_map.get(item_id, f"Chat {item_id}"), key="workspace_conversation")
+        if chosen_id != st.session_state.conversation_id:
+            st.session_state.conversation_id = chosen_id
+            loaded = WORKSPACE.get_conversation(chosen_id)
+            st.session_state.messages = loaded["messages"] if loaded else []
+            st.rerun()
+        if st.button("Hapus chat ini", use_container_width=True):
+            WORKSPACE.delete_conversation(st.session_state.conversation_id)
+            st.session_state.conversation_id = WORKSPACE.create_conversation()
+            st.session_state.messages = []
+            st.rerun()
     with st.expander("🧠 Memori jangka panjang", expanded=False):
         st.caption("Memori disimpan lokal di SQLite. NEXUS hanya mengingat hal yang kamu simpan sendiri.")
         memory_draft = st.text_area("Simpan informasi untuk diingat", max_chars=2000, key="memory_draft")
@@ -317,6 +341,7 @@ if prompt:
         st.warning(f"Pesan terlalu panjang dan dipotong menjadi {MAX_PROMPT_CHARS:,} karakter agar permintaan tetap stabil.")
 
     st.session_state.messages.append({"role": "user", "content": prompt})
+    WORKSPACE.save_conversation(st.session_state.conversation_id, st.session_state.messages)
     with st.chat_message("user"):
         st.markdown(prompt[:5000] + ("\n\n[Konten dipersingkat pada tampilan.]" if len(prompt) > 5000 else ""))
 
@@ -411,6 +436,7 @@ if prompt:
         st.session_state.messages.append({
             "role": "assistant", "content": answer, "model": used_model
         })
+        WORKSPACE.save_conversation(st.session_state.conversation_id, st.session_state.messages)
 
     except Exception as exc:
         error = str(exc)
@@ -420,6 +446,7 @@ if prompt:
             "content": f"**Terjadi kendala:** {error}",
             "model": "",
         })
+        WORKSPACE.save_conversation(st.session_state.conversation_id, st.session_state.messages)
 
 if st.session_state.messages:
     export_data = {

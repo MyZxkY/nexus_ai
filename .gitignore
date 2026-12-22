@@ -15,3 +15,8 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Local persistent memory database
+nexus_memory.db
+nexus_memory.db-shm
+nexus_memory.db-wal

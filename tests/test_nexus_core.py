@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from nexus_core import MemoryStore, safe_calculate
+from nexus_core import MemoryStore, WorkspaceStore, safe_calculate
 
 
 class CalculatorTests(unittest.TestCase):
@@ -30,6 +30,21 @@ class MemoryStoreTests(unittest.TestCase):
             self.assertEqual(store.list()[0]["content"], "Prefer jawaban singkat")
             self.assertTrue(store.delete(memory_id))
             self.assertEqual(store.list(), [])
+
+
+    def test_workspace_persists_conversations(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = WorkspaceStore(str(Path(folder) / "workspace.db"))
+            chat_id = store.create_conversation()
+            store.save_conversation(chat_id, [
+                {"role": "user", "content": "Halo NEXUS"},
+                {"role": "assistant", "content": "Halo juga", "model": "free-model"},
+            ])
+            loaded = store.get_conversation(chat_id)
+            self.assertEqual(loaded["messages"][0]["content"], "Halo NEXUS")
+            self.assertEqual(loaded["messages"][1]["model"], "free-model")
+            self.assertTrue(store.delete_conversation(chat_id))
+            self.assertIsNone(store.get_conversation(chat_id))
 
 
 if __name__ == "__main__":

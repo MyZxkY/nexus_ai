@@ -1,0 +1,17 @@
+# Secrets and environment files
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Local tooling
+.vscode/
+.idea/
+.DS_Store

@@ -10,6 +10,8 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, dan JS.
 - Riwayat percakapan selama sesi dan ekspor JSON.
 - API key dari Streamlit Secrets atau environment variable.
+- Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
+- Kalkulator aman untuk operasi aritmetika dan fungsi matematika umum.
 - Batas panjang prompt untuk menjaga permintaan tetap terkendali.
 
 ## Menjalankan lokal
@@ -34,9 +36,17 @@ Atau atur environment variable `OPENROUTER_API_KEY`.
 
 Untuk Streamlit Community Cloud, tambahkan key melalui **App settings → Secrets**. Jangan pernah memasukkan API key ke kode, commit, screenshot publik, atau file yang dibagikan. File secrets lokal sudah diabaikan oleh Git melalui `.gitignore`.
 
+## Memori dan tools
+
+Memori tidak disimpan otomatis dari chat. Tambahkan sendiri melalui panel **Memori jangka panjang**; kamu dapat menghapus satu memori atau seluruhnya. Secara default database berada di `nexus_memory.db` dan file tersebut diabaikan Git. Lokasi database dapat diubah dengan environment variable `NEXUS_MEMORY_DB`.
+
+Penyimpanan SQLite cocok untuk penggunaan lokal atau server dengan disk persisten. Pada hosting dengan filesystem sementara, seperti sebagian konfigurasi cloud gratis, data dapat hilang saat instance dibangun ulang atau tidur. Untuk persistensi cloud lintas deployment diperlukan database eksternal; fitur tersebut sengaja belum ditambahkan agar tetap gratis dan tidak meminta kredensial tambahan.
+
+Kalkulator di **Tools cepat** hanya menerima operasi dan fungsi matematika yang diizinkan; ia tidak menjalankan kode Python arbitrer.
+
 ## Pemeriksaan otomatis
 
-GitHub Actions menjalankan instalasi dependensi dan pemeriksaan sintaks Python pada setiap push ke `main` dan pull request.
+GitHub Actions menjalankan instalasi dependensi, pemeriksaan sintaks Python, dan unit test untuk memori serta kalkulator pada setiap push ke `main` dan pull request.
 
 ## Biaya dan batas layanan
 

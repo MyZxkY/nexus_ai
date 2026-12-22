@@ -1,6 +1,7 @@
 """Core utilities for NEXUS AI: local memory and a safe calculator."""
 import ast
 import math
+from contextlib import contextmanager
 import os
 import sqlite3
 from datetime import datetime
@@ -20,10 +21,14 @@ class MemoryStore:
                 )"""
             )
 
+    @contextmanager
     def _connect(self):
         connection = sqlite3.connect(self.path, timeout=10)
         connection.row_factory = sqlite3.Row
-        return connection
+        try:
+            yield connection
+        finally:
+            connection.close()
 
     def add(self, content):
         content = str(content).strip()

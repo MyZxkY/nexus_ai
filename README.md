@@ -115,3 +115,11 @@ Akun Google dipetakan ke satu workspace NEXUS berdasarkan subject OIDC yang stab
 **Penting tentang penyimpanan:** cookie login bertahan setelah refresh, tetapi database SQLite akun/riwayat saat ini masih berada di filesystem aplikasi. Pada hosting dengan filesystem sementara, data dapat hilang saat instance dibangun ulang. Penyimpanan cloud permanen lintas deployment memerlukan database eksternal (misalnya PostgreSQL/Supabase) dan konfigurasi tambahan.
 
 Database akun berada di `NEXUS_AUTH_DB` (default `nexus_accounts.db`). Database workspace per akun disimpan di `NEXUS_DATA_DIR` (default `nexus_users/`). Untuk hosting cloud, direktori tersebut harus memakai disk persisten yang didukung platform jika data perlu bertahan setelah restart/deployment. Tanpa disk persisten, akun dan riwayat dapat hilang ketika instance dibangun ulang. Untuk aplikasi publik, aktifkan HTTPS dan batasi akses admin/hosting; fitur ini bukan pengganti audit keamanan profesional.
+
+
+## Ketahanan dan keamanan tambahan
+
+- Koneksi SQLite memakai WAL untuk membantu akses baca/tulis bersamaan, busy timeout 15 detik, dan foreign-key enforcement.
+- Respons API model divalidasi sebelum isi jawaban dibaca; respons JSON rusak atau struktur yang tidak sesuai ditangani sebagai error yang jelas agar fallback model dapat bekerja.
+- Validasi upload menolak tipe data yang bukan bytes dan membatasi ukuran sebelum parser dokumen berjalan.
+- Rust tetap bersifat opsional: NEXUS memakai implementasi Python sebagai fallback jika extension native tidak tersedia.

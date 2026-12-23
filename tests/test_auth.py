@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from nexus_core import AuthStore, WorkspaceStore
+from auth_store import AuthStore
+from nexus_core import WorkspaceStore
 
 
 class AuthStoreTests(unittest.TestCase):

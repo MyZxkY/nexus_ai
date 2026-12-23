@@ -327,7 +327,7 @@ if st.session_state.get("workspace_account_id") != current_user["id"]:
     else:
         st.session_state.conversation_id = WORKSPACE.create_conversation()
         st.session_state.messages = []
-    st.session_state.knowledge_documents = []
+    st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
     st.session_state.model_attempts = 0
     st.session_state.model_fallbacks = 0
     st.session_state.model_successes = 0
@@ -336,10 +336,12 @@ if st.session_state.get("workspace_account_id") != current_user["id"]:
 
 for key, value in {
     "model_attempts": 0, "model_fallbacks": 0, "model_successes": 0,
-    "last_model_latency": None, "last_model_used": "", "knowledge_documents": [],
+    "last_model_latency": None, "last_model_used": "",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
+if "knowledge_documents" not in st.session_state:
+    st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
 
 if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = WORKSPACE.create_conversation()
@@ -871,10 +873,11 @@ st.markdown("""
 # Workspace overview
 workspace_stats = WORKSPACE.stats()
 st.markdown("<div class='nx-section'>WORKSPACE OVERVIEW</div>", unsafe_allow_html=True)
-metric_cols = st.columns(3)
+metric_cols = st.columns(4)
 metric_cols[0].metric("Percakapan", workspace_stats["conversations"])
 metric_cols[1].metric("Pesan tersimpan", workspace_stats["messages"])
 metric_cols[2].metric("Memori", workspace_stats["memories"])
+metric_cols[3].metric("Dokumen KB", len(st.session_state.knowledge_documents))
 
 with st.expander("📊 Intelligence analytics · performa sesi", expanded=False):
     analytics_cols = st.columns(4)
@@ -901,7 +904,7 @@ with st.expander("✦ Prompt Studio · Template siap pakai", expanded=False):
         st.rerun()
 
 with st.expander("📚 Knowledge Base · dokumen pribadi", expanded=False):
-    st.caption("Tambahkan beberapa dokumen. NEXUS akan mengambil bagian yang paling relevan saat kamu bertanya. Data hanya berada di sesi browser ini.")
+    st.caption("Tambahkan dokumen ke Knowledge Base akun. Dokumen tersimpan di workspace SQLite akun dan dimuat kembali saat sesi dibuka ulang.")
     knowledge_uploads = st.file_uploader(
         "Pilih dokumen untuk Knowledge Base",
         type=["txt", "md", "csv", "json", "pdf", "docx", "xlsx", "xlsm", "pptx", "py", "html", "css", "js"],
@@ -916,20 +919,25 @@ with st.expander("📚 Knowledge Base · dokumen pribadi", expanded=False):
                 if not text_content.strip():
                     continue
                 chunks = [text_content[i:i + 1200] for i in range(0, len(text_content), 1000)]
-                existing = [doc for doc in st.session_state.knowledge_documents if doc["name"] != item.name]
-                existing.append({"name": item.name[:120], "chunks": chunks[:80]})
-                st.session_state.knowledge_documents = existing[:20]
+                WORKSPACE.save_knowledge_document(item.name, chunks[:80])
                 added += 1
             except Exception as exc:
                 st.warning(f"{item.name}: {str(exc)[:180]}")
         if added:
-            st.success(f"{added} dokumen ditambahkan ke Knowledge Base.")
+            st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
+            st.success(f"{added} dokumen disimpan ke Knowledge Base akun.")
             st.rerun()
     if st.session_state.knowledge_documents:
-        st.caption(f"{len(st.session_state.knowledge_documents)} dokumen aktif di sesi ini")
+        st.caption(f"{len(st.session_state.knowledge_documents)} dokumen tersimpan di akun ini")
         for document in st.session_state.knowledge_documents:
-            st.write("• " + document["name"])
+            doc_col, action_col = st.columns([5, 1])
+            doc_col.write("📄 " + document["name"])
+            if action_col.button("Hapus", key=f"delete_knowledge_doc_{document['id']}"):
+                WORKSPACE.delete_knowledge_document(document["id"])
+                st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
+                st.rerun()
         if st.button("Kosongkan Knowledge Base", key="clear_knowledge_docs", use_container_width=True):
+            WORKSPACE.clear_knowledge_documents()
             st.session_state.knowledge_documents = []
             st.rerun()
     else:

@@ -123,7 +123,11 @@ def render_store():
                 st.session_state.bw_refresh = data["refresh_token"]
                 st.session_state.bw_customer = data["customer"]
                 h["Authorization"] = "Bearer " + data["access_token"]
-                response = requests.request(method, API_URL + "/toko/v1" + path, json=body, headers=h, timeout=TIMEOUT)
+                response = requests.request(
+                    method, API_URL + "/toko/v1" + path,
+                    json=body, headers=h,
+                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+                )
         if response.status_code == 204:
             return {}
         try:
@@ -162,7 +166,11 @@ def render_store():
                 restored = requests.post(
                     API_URL + "/toko/v1/auth/refresh",
                     json={"refresh_token": saved_refresh},
-                    headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"},
+                    headers={
+                        "X-Toko-Key": PUBLIC_KEY,
+                        "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0",
+                        "Origin": urlparse(secret("BANGUNWEB_TOKO_GOOGLE_RETURN_URL", "https://nexus-aifree.streamlit.app/")).scheme + "://" + urlparse(secret("BANGUNWEB_TOKO_GOOGLE_RETURN_URL", "https://nexus-aifree.streamlit.app/")).netloc,
+                    },
                     timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
                 )
                 if restored.ok:

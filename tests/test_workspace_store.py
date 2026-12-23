@@ -69,7 +69,11 @@ class WorkspaceStoreTests(unittest.TestCase):
 
     def test_message_feedback_removed_with_conversation(self):
         chat_id = self.store.create_conversation("Delete feedback")
-        self.assertTrue(self.store.rate_message(chat_id, 0, -1))
+        self.store.save_conversation(chat_id, [
+            {"role": "user", "content": "Hai"},
+            {"role": "assistant", "content": "Halo!"},
+        ])
+        self.assertTrue(self.store.rate_message(chat_id, 1, -1))
         self.assertTrue(self.store.delete_conversation(chat_id))
         self.assertEqual(self.store.get_message_feedback(chat_id), {})
 

@@ -219,3 +219,49 @@ class WorkspaceStore(MemoryStore):
                 "DELETE FROM conversations WHERE id = ?", (int(conversation_id),)
             )
             return cursor.rowcount > 0
+
+    def rename_conversation(self, conversation_id, title):
+        """Rename a conversation with a safe, bounded title."""
+        title = " ".join(str(title).split())[:100]
+        if not title:
+            raise ValueError("Judul percakapan tidak boleh kosong.")
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?",
+                (title, datetime.now().isoformat(timespec="seconds"), int(conversation_id)),
+            )
+            return cursor.rowcount > 0
+
+    def search_conversations(self, query, limit=40):
+        """Search conversation titles and message bodies without exposing SQL wildcards."""
+        query = str(query).strip()[:100]
+        if not query:
+            return self.list_conversations(limit)
+        pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, title, updated_at FROM conversations
+                   WHERE title LIKE ? ESCAPE '\\'
+                      OR messages LIKE ? ESCAPE '\\'
+                   ORDER BY updated_at DESC, id DESC LIMIT ?""",
+                (pattern, pattern, max(1, min(int(limit), 100))),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def stats(self):
+        """Return compact workspace counts for the dashboard."""
+        with self._connect() as connection:
+            conversations = connection.execute(
+                "SELECT COUNT(*) FROM conversations"
+            ).fetchone()[0]
+            messages = connection.execute(
+                "SELECT COALESCE(SUM(json_array_length(messages)), 0) FROM conversations"
+            ).fetchone()[0]
+            memories = connection.execute(
+                "SELECT COUNT(*) FROM memories"
+            ).fetchone()[0]
+            return {
+                "conversations": int(conversations),
+                "messages": int(messages),
+                "memories": int(memories),
+            }

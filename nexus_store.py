@@ -35,7 +35,9 @@ def render_store():
         server_auth = path in ("/auth/login", "/auth/register")
         request_key = SECRET_KEY if server_auth else PUBLIC_KEY
         if server_auth and not SECRET_KEY:
-            raise RuntimeError("Kunci rahasia toko belum dipasang. Tambahkan BANGUNWEB_TOKO_SECRET_KEY = \"sk_live_...\" di Streamlit Secrets.")
+            raise RuntimeError("Kunci rahasia toko belum terbaca. Pastikan BANGUNWEB_TOKO_SECRET_KEY berisi sk_live_ dari panel mitra, di level utama Streamlit Secrets, lalu Save dan Reboot.")
+        if server_auth and not SECRET_KEY.startswith("sk_"):
+            raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY bukan kunci rahasia sk_live_. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")
         h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
         if server_auth:
             try:
@@ -78,80 +80,6 @@ def render_store():
     def rupiah(value):
         return "Rp" + f"{int(value or 0):,}".replace(",", ".")
 
-    def secret(name, default=""):
-        try:
-            value = st.secrets.get(name, default)
-            if value:
-                return str(value).strip()
-        except Exception:
-            pass
-        return str(os.getenv(name, default) or "").strip()
-    
-    API_URL = secret("BANGUNWEB_TOKO_API_URL").rstrip("/")
-    PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
-    TIMEOUT = 20
-    
-    
-    
-    def response_error_text(response):
-        try:
-            payload = response.json()
-            error = payload.get("error", {})
-            return str(error.get("message") or "HTTP " + str(response.status_code))
-        except Exception:
-            return "HTTP " + str(response.status_code)
-    
-    
-    def api(path, method="GET", body=None, customer=True, headers=None):
-        if not API_URL or not PUBLIC_KEY:
-            raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
-        # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
-        server_auth = path in ("/auth/login", "/auth/register")
-        request_key = SECRET_KEY if server_auth else PUBLIC_KEY
-        if server_auth and not SECRET_KEY:
-            raise RuntimeError("Kunci rahasia toko belum dipasang. Tambahkan BANGUNWEB_TOKO_SECRET_KEY = \"sk_live_...\" di Streamlit Secrets.")
-        h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
-        if server_auth:
-            try:
-                client_ip = str(st.context.ip or "").strip()
-            except Exception:
-                client_ip = ""
-            if not client_ip:
-                raise RuntimeError("IP pengunjung tidak terdeteksi oleh server. Login aman belum bisa diproses dari hosting ini.")
-            h["X-Client-IP"] = client_ip
-        if customer and st.session_state.get("bw_access"):
-            h["Authorization"] = "Bearer " + st.session_state.bw_access
-        if headers:
-            h.update(headers)
-        response = requests.request(method, API_URL + "/toko/v1" + path, json=body, headers=h, timeout=TIMEOUT)
-        if response.status_code == 401 and customer and st.session_state.get("bw_refresh"):
-            refreshed = requests.post(API_URL + "/toko/v1/auth/refresh", json={"refresh_token": st.session_state.bw_refresh}, headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"}, timeout=TIMEOUT)
-            if refreshed.ok:
-                data = refreshed.json()
-                st.session_state.bw_access = data["access_token"]
-                st.session_state.bw_refresh = data["refresh_token"]
-                st.session_state.bw_customer = data["customer"]
-                h["Authorization"] = "Bearer " + data["access_token"]
-                response = requests.request(method, API_URL + "/toko/v1" + path, json=body, headers=h, timeout=TIMEOUT)
-        if response.status_code == 204:
-            return {}
-        try:
-            data = response.json()
-        except ValueError:
-            data = {}
-        if not response.ok:
-            error = data.get("error", {}) if isinstance(data, dict) else {}
-            raise RuntimeError(str(error.get("message") or "Permintaan toko gagal (" + str(response.status_code) + ")."))
-        return data
-    
-    def save_session(data):
-        st.session_state.bw_access = data["access_token"]
-        st.session_state.bw_refresh = data["refresh_token"]
-        st.session_state.bw_customer = data["customer"]
-    
-    def rupiah(value):
-        return "Rp" + f"{int(value or 0):,}".replace(",", ".")
-    
     st.markdown('<div class="nx-store-hero"><small>✦ NEXUS AI · OFFICIAL STORE</small><h1>Power up your <span>AI workspace.</span></h1><p>Isi saldo AI dengan mudah, bayar aman lewat QRIS, lalu lanjut ngobrol dengan model pilihanmu. Semua transaksi dan saldo tersinkron dari toko BangunWeb.</p><div class="nx-hero-tags"><span>✦ AI MODELS</span><span>◈ QRIS PAYMENT</span><span>⌁ LIVE BALANCE</span></div></div>', unsafe_allow_html=True)
     
     if not API_URL or not PUBLIC_KEY:

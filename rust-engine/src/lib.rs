@@ -150,9 +150,9 @@ mod tests {
     fn validates_plain_filenames_and_rejects_traversal() {
         assert!(validate_filename("laporan-final.pdf"));
         assert!(!validate_filename("../secret.txt"));
-        assert!(!validate_filename("folder\\\u005csecret.txt"));
+        assert!(!validate_filename(r"folder\secret.txt"));
         assert!(!validate_filename(".."));
-        assert!(!validate_filename("bad\\nname.txt"));
+        assert!(!validate_filename("bad\u{0007}name.txt"));
     }
 
     #[test]

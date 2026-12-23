@@ -4,6 +4,15 @@ NEXUS AI kini memiliki dashboard workspace, pencarian riwayat percakapan, pengel
 
 Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dijalankan dengan model gratis yang tersedia di katalog OpenRouter.
 
+
+### JARVIS productivity features
+
+- Pin conversations to keep important work at the top of chat history.
+- Rename and search conversations, then export complete transcripts as Markdown or JSON.
+- Export individual assistant answers as plain text.
+- Rate assistant responses with thumbs up/down; ratings are stored per account and summarized in workspace analytics.
+- Prompt Studio includes reusable templates for research, debugging, SQL, business strategy, security reviews, writing, interviews, planning, translation, and learning.
+
 ## Fitur
 
 - **AUTO mode** untuk percakapan dengan model pilihan atau router OpenRouter.

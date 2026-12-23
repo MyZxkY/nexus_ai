@@ -1,0 +1,71 @@
+import io
+import unittest
+import zipfile
+
+from nexus_security import (
+    validate_backup_payload,
+    validate_office_archive,
+    validate_upload_size,
+)
+
+
+class UploadSecurityTests(unittest.TestCase):
+    def test_upload_size_limit(self):
+        self.assertEqual(validate_upload_size(b"small"), b"small")
+        with self.assertRaises(ValueError):
+            validate_upload_size(b"x" * 11, max_bytes=10)
+
+    def test_valid_office_zip_is_accepted(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("[Content_Types].xml", "<Types/>")
+        self.assertTrue(validate_office_archive(stream.getvalue()))
+
+    def test_corrupt_office_zip_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_office_archive(b"not a zip archive")
+
+    def test_high_expansion_archive_is_rejected(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("payload.xml", "A" * (2 * 1024 * 1024))
+        with self.assertRaises(ValueError):
+            validate_office_archive(stream.getvalue())
+
+
+class BackupSecurityTests(unittest.TestCase):
+    def test_valid_backup_payload(self):
+        chats, memories = validate_backup_payload({
+            "format": "nexus-workspace-v1",
+            "conversations": [{"title": "Chat", "messages": [
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "hi"},
+            ]}],
+            "memories": [{"content": "private note"}],
+        })
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(len(memories), 1)
+
+    def test_non_object_backup_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_backup_payload([])
+
+    def test_malformed_message_is_rejected_before_import(self):
+        with self.assertRaises(ValueError):
+            validate_backup_payload({
+                "format": "nexus-workspace-v1",
+                "conversations": [{"messages": [{"role": "admin", "content": "x"}]}],
+                "memories": [],
+            })
+
+    def test_oversized_backup_collections_are_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_backup_payload({
+                "format": "nexus-workspace-v1",
+                "conversations": [{}] * 101,
+                "memories": [],
+            })
+
+
+if __name__ == "__main__":
+    unittest.main()

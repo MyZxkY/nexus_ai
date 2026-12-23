@@ -24,47 +24,49 @@ st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
-:root{--nx-bg:#09090f;--nx-panel:#15131d;--nx-line:#302a3b;--nx-muted:#aaa2b8;--nx-accent:#b99aff}
-.stApp{background:radial-gradient(ellipse at 50% -18%,#332449 0%,#15121e 35%,var(--nx-bg) 76%);color:#f7f4fc;font-family:'DM Sans',sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--nx-bg:#080b12;--nx-panel:#101722;--nx-line:#202d3c;--nx-muted:#91a0b4;--nx-accent:#6ee7f9;--nx-violet:#a78bfa}
+.stApp{background:radial-gradient(ellipse at 75% -15%,#15304a 0%,transparent 42%),radial-gradient(ellipse at 0% 35%,#17152c 0%,transparent 36%),var(--nx-bg);color:#edf5ff;font-family:'DM Sans',sans-serif}
 header[data-testid="stHeader"]{background:transparent}
 #MainMenu,footer{visibility:hidden}
-.block-container{max-width:1120px;padding:1.6rem 1.35rem 5rem}
-h1,h2,h3{font-family:'Manrope',sans-serif!important;letter-spacing:-.035em}
+.block-container{max-width:1180px;padding:1.2rem 1.6rem 5rem}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif!important;letter-spacing:-.045em;color:#f4f8ff}
 h2{font-size:1.35rem!important}
-.nx-top{display:flex;justify-content:space-between;align-items:center;padding:10px 0 19px;border-bottom:1px solid #302a3b;margin-bottom:30px}
-.nx-logo{font:800 20px 'Manrope';letter-spacing:3px;color:#fff}
+.nx-top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 18px;border-bottom:1px solid #253244;margin-bottom:34px}
+.nx-logo{font:700 21px 'Space Grotesk';letter-spacing:2.8px;color:#f8fbff}
 .nx-logo span{color:var(--nx-accent)}
-.nx-status{color:#b8adc9;font-size:10px;letter-spacing:1.5px;border:1px solid #393047;background:#17131f;padding:7px 11px;border-radius:999px}
-.nx-hero{text-align:center;padding:22px 0 30px}
-.nx-mark{display:inline-flex;width:62px;height:62px;align-items:center;justify-content:center;border:1px solid #69518c;border-radius:21px;color:#f0e8ff;font-size:28px;background:linear-gradient(145deg,#44305f,#1b1725);box-shadow:0 12px 42px #9b70e51c}
-.nx-hero h1{font-size:clamp(34px,5vw,54px);font-weight:800;margin:16px 0 8px;background:linear-gradient(100deg,#fff 15%,#d9c6ff 55%,#a98bdf);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.nx-hero p{color:#b4aabe;font-size:14px;max-width:560px;margin:0 auto 14px}
-.nx-chip{display:inline-block;border:1px solid #453951;color:#dfd2f5;background:#1a1622;padding:7px 12px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.7px;margin:4px}
-.nx-section{color:#a99eb9;font-size:10px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;margin:22px 0 10px}
-[data-testid="stChatMessage"]{background:linear-gradient(145deg,#191722,#13121a);border:1px solid #302b3a;border-radius:18px;padding:17px 18px;margin:12px 0;box-shadow:0 10px 28px #00000014}
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){background:#211b2b;border-color:#49395e}
-[data-testid="stChatInput"]{border:1px solid #55466a!important;border-radius:19px!important;background:#17141f!important;box-shadow:0 8px 28px #00000025}
-[data-testid="stChatInput"] textarea{color:#f8f5ff!important}
-.stButton button,.stDownloadButton button{min-height:42px;border-radius:13px;border:1px solid #453b54;background:linear-gradient(145deg,#211c2a,#191620);color:#f5f0fc;font-weight:600;transition:all .18s ease}
-.stButton button:hover,.stDownloadButton button:hover{border-color:#c1a2ff;background:#30243e;color:white;transform:translateY(-1px)}
-.stButton button:focus-visible,.stDownloadButton button:focus-visible{outline:2px solid #c5a7ff;outline-offset:2px}
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#14111b,#0d0c12);border-right:1px solid #302a3b}
-[data-testid="stSidebar"] *{color:#eeeaf5}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,[data-testid="stSidebar"] label{color:#c7bfd1}
-[data-testid="stSelectbox"]>div,[data-testid="stTextInput"]>div>div,[data-testid="stTextArea"]>div>div{background:#191621;border-color:#393144;border-radius:12px}
-[data-testid="stSlider"] [role="slider"]{background:#c0a0ff}
-[data-testid="stExpander"]{border:1px solid #332d3d!important;border-radius:14px!important;background:#14121a!important}
-[data-testid="stFileUploader"]{border:1px dashed #5a4a6d;border-radius:14px;background:#17141e}
-[data-testid="stDataFrame"]{border:1px solid #393243;border-radius:12px;overflow:hidden}
-hr{border-color:#302a3b!important}
-.nx-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 26px}
-.nx-overview-card{padding:16px;border:1px solid #3b3149;border-radius:16px;background:linear-gradient(145deg,#201a2b,#14121b);box-shadow:0 12px 30px #00000018}
-.nx-overview-card b{display:block;color:#eee5ff;font:700 12px 'Manrope';letter-spacing:.4px;margin-bottom:6px}
-.nx-overview-card span{display:block;color:#a99eb9;font-size:11px;line-height:1.5}
-.nx-overview-icon{font-size:20px;margin-bottom:9px}
-@media(max-width:640px){.nx-overview{grid-template-columns:1fr;gap:8px}.nx-overview-card{padding:13px}.nx-overview-icon{display:inline-block;margin:0 8px 0 0}}
-@media(max-width:640px){.block-container{padding:.8rem .8rem 4rem}.nx-top{margin-bottom:20px}.nx-hero{padding:15px 0 22px}.nx-hero h1{font-size:34px}.nx-status{font-size:9px;letter-spacing:.7px}.nx-chip{font-size:9px;padding:6px 9px}[data-testid="stChatMessage"]{padding:13px;border-radius:15px}}
+.nx-status{color:#9deaf3;font-size:10px;letter-spacing:1.5px;border:1px solid #245267;background:#0d202b;padding:8px 13px;border-radius:999px}
+.nx-hero{text-align:left;position:relative;overflow:hidden;padding:32px 34px 30px;margin:0 0 18px;border:1px solid #29445b;border-radius:25px;background:linear-gradient(115deg,#14283a 0%,#17182c 54%,#111521 100%);box-shadow:0 24px 65px #0005}
+.nx-hero:after{content:'✦';position:absolute;right:7%;top:3%;font-size:180px;line-height:1;color:#b8f4ff;opacity:.045;pointer-events:none}
+.nx-mark{display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;border:1px solid #39718a;border-radius:14px;color:#b9f5ff;font-size:23px;background:linear-gradient(145deg,#17425a,#1b2339);box-shadow:0 8px 28px #50d9ef20}
+.nx-hero h1{font-size:clamp(34px,5vw,58px);font-weight:700;margin:16px 0 8px;background:linear-gradient(95deg,#fff 8%,#b8f3ff 48%,#c6b8ff 92%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nx-hero p{color:#b5c5d7;font-size:14px;max-width:540px;margin:0 0 18px;line-height:1.7}
+.nx-chip{display:inline-block;border:1px solid #345168;color:#c8e9f5;background:#132638;padding:7px 11px;border-radius:8px;font-size:9px;font-weight:700;letter-spacing:1px;margin:3px 5px 3px 0}
+.nx-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 28px}
+.nx-overview-card{position:relative;min-height:124px;padding:19px;border:1px solid #253447;border-radius:17px;background:linear-gradient(145deg,#121d2a,#0e141f);box-shadow:0 12px 32px #0002;transition:border-color .2s,transform .2s}
+.nx-overview-card:hover{border-color:#4a8299;transform:translateY(-2px)}
+.nx-overview-card b{display:block;color:#e7f6ff;font:600 12px 'Space Grotesk';letter-spacing:.8px;margin:10px 0 6px}
+.nx-overview-card span{display:block;color:#91a4b9;font-size:11px;line-height:1.6}
+.nx-overview-icon{font-size:19px;color:#79e7f2}
+.nx-section{color:#8ca2b8;font-size:10px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;margin:22px 0 10px}
+[data-testid="stChatMessage"]{background:linear-gradient(145deg,#121d2a,#0e151f);border:1px solid #253548;border-radius:17px;padding:17px 18px;margin:12px 0;box-shadow:0 10px 28px #0002}
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){background:linear-gradient(145deg,#17263a,#151b2a);border-color:#34516c}
+[data-testid="stChatInput"]{border:1px solid #36536b!important;border-radius:17px!important;background:#101a27!important;box-shadow:0 10px 35px #0004}
+[data-testid="stChatInput"]:focus-within{border-color:#6ee7f9!important;box-shadow:0 0 0 1px #6ee7f944,0 12px 38px #0004}
+[data-testid="stChatInput"] textarea{color:#f4f8ff!important}
+.stButton button,.stDownloadButton button{min-height:42px;border-radius:11px;border:1px solid #30475d;background:linear-gradient(145deg,#172638,#111b29);color:#eaf7ff;font-weight:600;transition:all .18s ease}
+.stButton button:hover,.stDownloadButton button:hover{border-color:#6ee7f9;background:#1b3547;color:white;transform:translateY(-1px)}
+.stButton button:focus-visible,.stDownloadButton button:focus-visible{outline:2px solid #6ee7f9;outline-offset:2px}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#101a27,#0a1019);border-right:1px solid #26384a}
+[data-testid="stSidebar"] *{color:#e7f0fa}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,[data-testid="stSidebar"] label{color:#aebed0}
+[data-testid="stSelectbox"]>div,[data-testid="stTextInput"]>div>div,[data-testid="stTextArea"]>div>div{background:#111c29;border-color:#2b4055;border-radius:11px}
+[data-testid="stSlider"] [role="slider"]{background:#6ee7f9}
+[data-testid="stExpander"]{border:1px solid #26384b!important;border-radius:14px!important;background:#101824!important}
+[data-testid="stFileUploader"]{border:1px dashed #3c6078;border-radius:14px;background:#101b28}
+[data-testid="stDataFrame"]{border:1px solid #304256;border-radius:12px;overflow:hidden}
+hr{border-color:#26384a!important}
+@media(max-width:700px){.block-container{padding:.75rem .8rem 4rem}.nx-top{margin-bottom:17px}.nx-hero{padding:23px 18px 21px;border-radius:19px;margin-bottom:12px}.nx-hero h1{font-size:36px;line-height:1.08}.nx-hero p{font-size:13px}.nx-hero:after{font-size:110px;right:2%;top:12%}.nx-overview{grid-template-columns:1fr;gap:9px;margin-bottom:20px}.nx-overview-card{min-height:auto;padding:13px 15px}.nx-overview-icon{display:inline-block;margin-right:8px}.nx-overview-card b{display:inline-block;margin:0 0 4px}.nx-overview-card span{padding-left:29px}.nx-status{font-size:8px;letter-spacing:.7px;padding:7px 9px}[data-testid="stChatMessage"]{padding:13px;border-radius:14px}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -394,11 +396,11 @@ st.markdown("""
 </div>
 <div class="nx-hero">
   <div class="nx-mark">✦</div>
-  <h1>Intelligence, unified.</h1>
-  <p>Ruang kerja AI untuk ide, analisis, kreativitas, dan solusi dalam satu tempat.</p>
-  <span class="nx-chip">✧ SMART ROUTING</span>
-  <span class="nx-chip">◈ MULTI-AGENT TEAM</span>
-  <span class="nx-chip">◇ FREE MODELS</span>
+  <h1>Think beyond limits.</h1>
+  <p>Satu ruang kerja untuk bertanya, membangun ide, menganalisis, dan menyelesaikan pekerjaan bersama AI.</p>
+  <span class="nx-chip">SMART ROUTING</span>
+  <span class="nx-chip">MULTI-AGENT</span>
+  <span class="nx-chip">FREE-FIRST</span>
 </div>
 <div class="nx-overview">
   <div class="nx-overview-card"><div class="nx-overview-icon">⌘</div><b>SMART WORKSPACE</b><span>Kelola percakapan, memori, dan file dari satu ruang kerja.</span></div>

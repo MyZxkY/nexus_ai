@@ -240,6 +240,13 @@ elif "authenticated_user" not in st.session_state:
 if "login_failures" not in st.session_state:
     st.session_state.login_failures = 0
 
+if "login_client_token" not in st.session_state:
+    st.session_state.login_client_token = uuid.uuid4().hex
+try:
+    login_client_key = str(st.context.ip_address or st.session_state.login_client_token)
+except Exception:
+    login_client_key = st.session_state.login_client_token
+
 if not st.session_state.authenticated_user:
     st.markdown("""
     <div class="nx-hero">
@@ -274,18 +281,18 @@ if not st.session_state.authenticated_user:
                 login_password = st.text_input("Password", type="password", max_chars=128, key="login_password")
                 login_submit = st.form_submit_button("Masuk ke NEXUS", use_container_width=True)
             if login_submit:
-                allowed, retry_seconds = AUTH_STORE.login_status(login_username)
+                allowed, retry_seconds = AUTH_STORE.login_status(login_username, client_key=login_client_key)
                 if not allowed:
                     st.error(f"Terlalu banyak percobaan. Coba lagi dalam {retry_seconds} detik.")
                 else:
                     user = AUTH_STORE.authenticate(login_username, login_password)
                     if user:
-                        AUTH_STORE.clear_login_failures(login_username)
+                        AUTH_STORE.clear_login_failures(login_username, client_key=login_client_key)
                         st.session_state.authenticated_user = user
                         st.session_state.login_failures = 0
                         st.rerun()
                     else:
-                        AUTH_STORE.record_login_failure(login_username)
+                        AUTH_STORE.record_login_failure(login_username, client_key=login_client_key)
                         st.session_state.login_failures += 1
                         st.error("Username atau password salah.")
         with register_tab:

@@ -159,7 +159,13 @@ def render_store():
             if not callback_code or not callback_state or not SECRET_KEY or not SECRET_KEY.startswith("sk_live_"):
                 raise RuntimeError("Callback login Google tidak lengkap atau kunci rahasia toko belum tersedia.")
             verifier = oauth_verifier(callback_state)
-            save_session(api("/auth/exchange", "POST", {"code": callback_code, "code_verifier": verifier}, customer=False))
+            oauth_session = api("/auth/exchange", "POST", {"code": callback_code, "code_verifier": verifier}, customer=False)
+            nexus_user = st.session_state.get("authenticated_user") or {}
+            nexus_email = str(nexus_user.get("email", "") if isinstance(nexus_user, dict) else "").strip().lower()
+            store_email = str((oauth_session.get("customer") or {}).get("email", "")).strip().lower()
+            if not nexus_email or not store_email or not hmac.compare_digest(nexus_email, store_email):
+                raise RuntimeError("Email Google Store harus sama dengan email Google yang dipakai masuk ke NEXUS.")
+            save_session(oauth_session)
             st.query_params.clear()
             st.rerun()
         except Exception as exc:

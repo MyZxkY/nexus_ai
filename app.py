@@ -109,27 +109,51 @@ def get_api_key(provider):
 
 @st.cache_data(ttl=900, show_spinner=False)
 def get_free_models():
-    """Return models whose prompt and completion prices are both zero."""
+    """Load all free text-chat models supported by NEXUS from OpenRouter."""
     try:
-        response = requests.get(OPENROUTER_MODELS_URL, timeout=20)
+        response = requests.get(
+            OPENROUTER_MODELS_URL,
+            params={
+                "output_modalities": "text",
+                "endpoints": "/api/v1/chat/completions",
+                "sort": "most-popular",
+                "limit": 1000,
+            },
+            timeout=25,
+        )
         response.raise_for_status()
         models = []
         for item in response.json().get("data", []):
+            model_id = str(item.get("id") or "").strip()
+            if not model_id.endswith(":free"):
+                continue
             pricing = item.get("pricing") or {}
+            architecture = item.get("architecture") or {}
+            input_modalities = architecture.get("input_modalities") or []
+            output_modalities = architecture.get("output_modalities") or []
+            supported = item.get("supported_parameters") or []
             try:
                 is_free = (
                     float(pricing.get("prompt", -1)) == 0
                     and float(pricing.get("completion", -1)) == 0
+                    and float(pricing.get("request", 0) or 0) == 0
                 )
             except (TypeError, ValueError):
                 is_free = False
-            if is_free and item.get("id"):
-                models.append({
-                    "id": item["id"],
-                    "name": item.get("name") or item["id"],
-                })
-        return sorted(models, key=lambda x: x["name"].lower())
-    except (requests.RequestException, ValueError):
+            if not is_free or "text" not in input_modalities or "text" not in output_modalities:
+                continue
+            if "temperature" not in supported:
+                continue
+            models.append({
+                "id": model_id,
+                "name": item.get("name") or model_id,
+                "context_length": item.get("context_length") or 0,
+                "supported_parameters": supported,
+                "input_modalities": input_modalities,
+                "output_modalities": output_modalities,
+            })
+        return models
+    except (requests.RequestException, ValueError, TypeError):
         return []
 
 def response_error(response):
@@ -192,7 +216,7 @@ def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, availa
         if item.get("id") and item["id"] not in candidates
     )
     last_error = None
-    for model_id in candidates[:4]:
+    for model_id in candidates[:6]:
         try:
             return ask_ai(api_key, model_id, messages, temperature)
         except (RuntimeError, requests.RequestException) as exc:
@@ -390,7 +414,9 @@ with st.sidebar:
         format_func=lambda item: item["name"],
     )
     st.session_state.model_id = selected["id"]
-    st.caption(f"{len(models)} model gratis dari OpenRouter")
+    st.caption(f"{len(models)} model chat gratis aktif · sinkron otomatis tiap 15 menit")
+    if not models:
+        st.warning("Katalog OpenRouter sedang tidak dapat dimuat. Smart Router tetap tersedia; coba refresh beberapa saat lagi.")
 
     if st.button("↻ Refresh daftar model", use_container_width=True):
         get_free_models.clear()

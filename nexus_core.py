@@ -514,7 +514,8 @@ class WorkspaceStore(MemoryStore):
                 messages = json.loads(conversation["messages"] or "[]")
             except (TypeError, ValueError):
                 return False
-            if message_index >= len(messages) or messages[message_index].get("role") != "assistant":
+            if (message_index >= len(messages) or not isinstance(messages[message_index], dict)
+                    or messages[message_index].get("role") != "assistant"):
                 raise ValueError("Rating hanya dapat diberikan pada jawaban NEXUS yang tersedia.")
             connection.execute(
                 """INSERT INTO message_feedback(conversation_id, message_index, rating, created_at)

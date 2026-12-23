@@ -968,6 +968,14 @@ metric_cols[2].metric("Memori", workspace_stats["memories"])
 metric_cols[3].metric("Dokumen KB", len(st.session_state.knowledge_documents))
 
 with st.expander("📊 Intelligence analytics · performa sesi", expanded=False):
+    feedback_stats = WORKSPACE.feedback_summary()
+    feedback_cols = st.columns(3)
+    feedback_cols[0].metric("Rating total", feedback_stats["total"])
+    feedback_cols[1].metric("👍 Positif", feedback_stats["positive"])
+    feedback_cols[2].metric("👎 Perlu ditingkatkan", feedback_stats["negative"])
+    if feedback_stats["total"]:
+        positive_rate = round(100 * feedback_stats["positive"] / feedback_stats["total"])
+        st.progress(positive_rate / 100, text=f"Apresiasi positif · {positive_rate}%")
     analytics_cols = st.columns(4)
     analytics_cols[0].metric("Percobaan model", st.session_state.model_attempts)
     analytics_cols[1].metric("Jawaban sukses", st.session_state.model_successes)
@@ -985,6 +993,14 @@ with st.expander("✦ Prompt Studio · Template siap pakai", expanded=False):
         "Analisis dokumen": "Analisis dokumen terlampir. Buat ringkasan eksekutif, poin penting, risiko, dan rekomendasi tindakan.",
         "Rencana proyek": "Buat rencana proyek untuk [tujuan] yang mencakup tahapan, prioritas, estimasi waktu, risiko, dan kriteria keberhasilan.",
         "Belajar bertahap": "Ajarkan [topik] dari dasar sampai mahir dengan contoh, latihan, dan evaluasi pemahaman.",
+        "Debug aplikasi": "Bantu debug masalah ini. Jelaskan akar penyebab, langkah reproduksi, perbaikan aman, dan tes regresi: [tempel error/kode]",
+        "SQL & database": "Buat query SQL untuk kebutuhan berikut. Jelaskan asumsi, indeks yang relevan, dan cara menghindari query berbahaya: [kebutuhan]",
+        "Strategi bisnis": "Susun strategi bisnis praktis untuk [produk/layanan], termasuk target pasar, positioning, channel, biaya, risiko, dan metrik.",
+        "Penulisan profesional": "Tulis ulang teks berikut agar jelas, profesional, ringkas, dan tetap mempertahankan maksud: [teks]",
+        "Persiapan wawancara": "Simulasikan wawancara untuk posisi [posisi]. Ajukan pertanyaan satu per satu, nilai jawaban, dan beri masukan.",
+        "Perencanaan mingguan": "Buat rencana mingguan untuk mencapai [tujuan], dengan prioritas harian, estimasi waktu, dan indikator selesai.",
+        "Audit keamanan": "Lakukan audit defensif pada kode/konfigurasi berikut. Prioritaskan risiko, bukti, mitigasi, dan tes verifikasi: [kode/konfigurasi]",
+        "Terjemahan kontekstual": "Terjemahkan teks berikut ke [bahasa] dengan menjaga konteks, nada, istilah teknis, dan format: [teks]",
     }
     template_name = st.selectbox("Template", list(prompt_templates), key="prompt_template_choice")
     if st.button("Gunakan template", key="use_prompt_template", use_container_width=True):
@@ -1114,6 +1130,15 @@ for message_index, message in enumerate(st.session_state.messages):
                 st.rerun()
             if existing_rating:
                 feedback_cols[2].caption("Terima kasih atas penilaianmu.")
+            if message.get("content"):
+                safe_msg = str(message["content"])
+                st.download_button(
+                    "Unduh jawaban" if message_index == len(st.session_state.messages) - 1 else "Simpan jawaban",
+                    data=safe_msg,
+                    file_name=f"nexus-jawaban-{message_index + 1}.txt",
+                    mime="text/plain",
+                    key=f"download_answer_{st.session_state.conversation_id}_{message_index}",
+                )
 
 prompt = st.chat_input("Tulis pesan untuk NEXUS...")
 if not prompt and st.session_state.get("pending_prompt"):

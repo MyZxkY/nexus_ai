@@ -11,6 +11,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - **COMPARE mode** untuk melihat dua model gratis berdampingan dan meminta sintesis NEXUS.
 - Pencarian referensi Wikipedia opsional tanpa API key tambahan.
 - Backup dan restore seluruh workspace (percakapan dan memori) dalam satu berkas JSON.
+- Ekspor percakapan ke JSON atau Markdown.
 - Deteksi model gratis berdasarkan harga prompt dan completion yang dilaporkan katalog OpenRouter.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, dan JS.
 - Workspace dengan riwayat percakapan persisten lokal, pencarian judul/isi chat, pengubahan judul, dan ekspor JSON.
@@ -18,7 +19,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - API key dari Streamlit Secrets atau environment variable.
 - Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
 - Kalkulator aman untuk operasi aritmetika dan fungsi matematika umum.
-- Pratinjau CSV dan ringkasan statistik kolom numerik.
+- Pratinjau CSV, indikator sel kosong, statistik kolom numerik, dan grafik tren sederhana.
 - AUTO fallback ke beberapa model gratis saat model utama gagal.
 - Batas panjang prompt dan lampiran (5 MB) untuk menjaga permintaan tetap terkendali.
 

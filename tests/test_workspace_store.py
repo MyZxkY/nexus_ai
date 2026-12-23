@@ -31,6 +31,22 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertTrue(self.store.delete_conversation(chat_id))
         self.assertIsNone(self.store.get_conversation(chat_id))
 
+    def test_preferences_persist_and_are_sanitized(self):
+        self.store.save_preferences({
+            "mode": "TEAM",
+            "model_id": "provider/model-name",
+            "temperature": 9,
+            "web_search_enabled": True,
+            "unexpected": "ignored",
+        })
+        reopened = WorkspaceStore(path=self.store.path)
+        preferences = reopened.get_preferences()
+        self.assertEqual(preferences["mode"], "TEAM")
+        self.assertEqual(preferences["model_id"], "provider/model-name")
+        self.assertEqual(preferences["temperature"], 1.5)
+        self.assertTrue(preferences["web_search_enabled"])
+        self.assertNotIn("unexpected", preferences)
+
     def test_knowledge_documents_persist_and_can_be_managed(self):
         doc_id = self.store.save_knowledge_document(
             "panduan-proyek.md", ["NEXUS adalah workspace AI.", "Dokumen disimpan per akun."]

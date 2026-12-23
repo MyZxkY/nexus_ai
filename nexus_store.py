@@ -43,15 +43,15 @@ def render_store():
         if not API_URL or not PUBLIC_KEY:
             raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
         # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
-        server_auth = path in ("/auth/login", "/auth/register")
+        server_auth = path in ("/auth/login", "/auth/register") or customer
         request_key = SECRET_KEY if server_auth else PUBLIC_KEY
         if server_auth and not SECRET_KEY:
             raise RuntimeError("Kunci rahasia toko belum terbaca. Pastikan BANGUNWEB_TOKO_SECRET_KEY berisi sk_live_ dari panel mitra, di level utama Streamlit Secrets, lalu Save dan Reboot.")
         if server_auth and not SECRET_KEY.startswith("sk_live_"):
             raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY harus berupa kunci rahasia sk_live_ dari toko yang sama. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")
         h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
-        if path == "/auth/exchange":
-            # Server-to-server exchange must identify the registered browser origin.
+        if server_auth or path == "/auth/exchange":
+            # Requests originate from the NEXUS server; identify its registered site origin.
             return_to = secret("BANGUNWEB_TOKO_GOOGLE_RETURN_URL", "https://nexus-aifree.streamlit.app/")
             parsed_origin = urlparse(return_to)
             if parsed_origin.scheme and parsed_origin.netloc:

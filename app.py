@@ -12,8 +12,6 @@ from nexus_core import WorkspaceStore, safe_calculate
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
-DEATCODE_API_URL = "https://copilot.api-github.com/v1/chat/completions"
-DEATCODE_FREE_MODELS = [{"id":"gemini-4-carbon","name":"Gemini 4 Carbon · Gratis"},{"id":"gemini-4-neon","name":"Gemini 4 Neon · Gratis"},{"id":"gemini-3.1-pro-preview","name":"Gemini 3.1 Pro Preview · Gratis"},{"id":"gemini-2.5-pro","name":"Gemini 2.5 Pro · Gratis"},{"id":"gpt-5.4-mini","name":"GPT-5.4 mini · Gratis"},{"id":"gpt-5-mini","name":"GPT-5 mini · Gratis"},{"id":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen · Gratis"},{"id":"gemini-3.7-flash","name":"Gemini 3.7 Flash · Gratis"},{"id":"gemini-3.8-flash","name":"Gemini 3.8 Flash · Gratis"},{"id":"gemini-3.6-flash","name":"Gemini 3.6 Flash · Gratis"},{"id":"gemini-3.5-flash","name":"Gemini 3.5 Flash · Gratis"},{"id":"mai-code-1.1-flash","name":"MAI-Code-1.1-Flash · Gratis"}]
 ACTIVE_API_URL = OPENROUTER_API_URL
 ACTIVE_PROVIDER = "OpenRouter"
 REQUEST_TIMEOUT = 90
@@ -80,7 +78,6 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
-    "api_provider": "OpenRouter",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
@@ -90,7 +87,7 @@ if "conversation_id" not in st.session_state:
     st.session_state.messages = []
 
 def get_api_key(provider):
-    secret_name = "DEATCODE_API_KEY" if provider == "DeatCode" else "OPENROUTER_API_KEY"
+    secret_name = "OPENROUTER_API_KEY"
     key = ""
     try:
         key = st.secrets.get(secret_name, "")
@@ -125,10 +122,6 @@ def get_free_models():
         return sorted(models, key=lambda x: x["name"].lower())
     except (requests.RequestException, ValueError):
         return []
-
-def get_deatcode_models():
-    return list(DEATCODE_FREE_MODELS)
-
 
 def response_error(response):
     try:
@@ -270,13 +263,9 @@ def build_history():
 # Sidebar controls
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
-    provider_choice = st.radio("Provider AI", ["OpenRouter", "DeatCode"], index=["OpenRouter", "DeatCode"].index(st.session_state.api_provider), horizontal=True)
-    if provider_choice != st.session_state.api_provider:
-        st.session_state.api_provider = provider_choice
-        st.session_state.model_id = "openrouter/free" if provider_choice == "OpenRouter" else "gemini-4-carbon"
-    ACTIVE_PROVIDER = provider_choice
-    ACTIVE_API_URL = DEATCODE_API_URL if provider_choice == "DeatCode" else OPENROUTER_API_URL
-    models = get_deatcode_models() if provider_choice == "DeatCode" else get_free_models()
+    ACTIVE_PROVIDER = "OpenRouter"
+    ACTIVE_API_URL = OPENROUTER_API_URL
+    models = get_free_models()
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
@@ -287,7 +276,7 @@ with st.sidebar:
     st.session_state.mode = mode
     web_search_enabled = st.checkbox("Cari referensi Wikipedia", value=False, help="Pencarian gratis tanpa API key tambahan. Referensi berasal dari Wikipedia.")
 
-    options = ([{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models) if provider_choice == "OpenRouter" else models
+    options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
     ids = [item["id"] for item in options]
     if st.session_state.model_id not in ids:
         st.session_state.model_id = options[0]["id"]
@@ -298,13 +287,10 @@ with st.sidebar:
         format_func=lambda item: item["name"],
     )
     st.session_state.model_id = selected["id"]
-    st.caption(f"{len(models)} model gratis dari {provider_choice}")
-    if provider_choice == "DeatCode":
-        st.caption("Tambahkan DEATCODE_API_KEY di Streamlit Secrets untuk mengaktifkan provider ini.")
+    st.caption(f"{len(models)} model gratis dari OpenRouter")
 
     if st.button("↻ Refresh daftar model", use_container_width=True):
-        if provider_choice == "OpenRouter":
-            get_free_models.clear()
+        get_free_models.clear()
         st.rerun()
 
     st.divider()
@@ -403,7 +389,7 @@ with st.sidebar:
                 st.error("Backup gagal dipulihkan: " + str(exc)[:250])
 
     st.divider()
-    st.caption(f"NEXUS AI · {provider_choice} · Free models")
+    st.caption("NEXUS AI · OpenRouter · Free models")
 
 # Header
 st.markdown("""

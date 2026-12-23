@@ -2,6 +2,7 @@ import base64
 import io
 import json
 import os
+from urllib.parse import parse_qs, urlparse
 from datetime import datetime
 
 import pandas as pd
@@ -228,7 +229,17 @@ def search_web(query, limit=5):
     try:
         response=requests.get("https://html.duckduckgo.com/html/",params={"q":str(query)[:180]},headers={"User-Agent":"Mozilla/5.0 (compatible; NEXUS-AI/2.0)"},timeout=15)
         response.raise_for_status(); parser=SearchResultParser(); parser.parser.feed(response.text)
-        return [item for item in parser.parser.items[:max(1,min(int(limit),6))] if item["title"].strip() and item["url"].startswith(("https://","http://"))]
+        results = []
+        for item in parser.parser.items:
+            url = item['url'].strip()
+            parsed = urlparse(url)
+            if 'duckduckgo.com' in parsed.netloc:
+                target = parse_qs(parsed.query).get('uddg', [''])[0]
+                if target: url = target
+            if item['title'].strip() and url.startswith(('https://', 'http://')):
+                results.append({'title': item['title'].strip(), 'url': url, 'snippet': item['snippet'].strip()[:600]})
+            if len(results) >= max(1, min(int(limit), 6)): break
+        return results
     except (requests.RequestException,ValueError): return []
 
 def search_wikipedia(query, limit=4):

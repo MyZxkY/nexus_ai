@@ -260,6 +260,31 @@ def extract_upload(upload):
         from docx import Document
         doc = Document(io.BytesIO(raw))
         return "\n".join(p.text for p in doc.paragraphs)[:MAX_FILE_CHARS]
+    if name.endswith((".xlsx", ".xlsm")):
+        from openpyxl import load_workbook
+        workbook = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        chunks = []
+        for sheet in workbook.worksheets[:8]:
+            chunks.append("## Sheet: " + sheet.title)
+            for row in sheet.iter_rows(max_row=300, values_only=True):
+                values = ["" if value is None else str(value)[:300] for value in row[:30]]
+                if any(values): chunks.append(" | ".join(values))
+                if sum(map(len, chunks)) >= MAX_FILE_CHARS: break
+        workbook.close()
+        return "\n".join(chunks)[:MAX_FILE_CHARS]
+    if name.endswith(".pptx"):
+        from pptx import Presentation
+        deck = Presentation(io.BytesIO(raw))
+        chunks = []
+        for index, slide in enumerate(deck.slides[:80], 1):
+            chunks.append("## Slide " + str(index))
+            for shape in slide.shapes:
+                if getattr(shape, "has_text_frame", False) and shape.text.strip(): chunks.append(shape.text.strip())
+                if getattr(shape, "has_table", False):
+                    for row in shape.table.rows: chunks.append(" | ".join(cell.text for cell in row.cells))
+        return "\n".join(chunks)[:MAX_FILE_CHARS]
+    if name.endswith((".png", ".jpg", ".jpeg", ".webp")):
+        raise RuntimeError("Gunakan analisis gambar melalui lampiran visual pada versi berikutnya; file gambar belum dikirim ke model.")
     raise RuntimeError("Format tidak didukung. Gunakan TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, atau JS.")
 
 def build_history():

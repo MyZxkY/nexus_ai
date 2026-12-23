@@ -15,6 +15,7 @@ import streamlit as st
 
 from auth_store import AuthStore
 from nexus_core import WorkspaceStore, safe_calculate
+from nexus_router import rank_free_models
 
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -290,11 +291,11 @@ def ask_ai(api_key, model, messages, temperature, api_url=None, provider=None):
     return data.get("model", model), str(content)
 
 
-def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, available_models):
-    """Try the selected model, then a few free alternatives for transient/model errors."""
+def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, available_models, task="GENERAL", requires_vision=False):
+    """Try the selected model, then task-ranked compatible free alternatives."""
     candidates = [preferred_model]
     candidates.extend(
-        item["id"] for item in available_models
+        item["id"] for item in rank_free_models(available_models, task=task, requires_vision=requires_vision)
         if item.get("id") and item["id"] not in candidates
     )
     last_error = None
@@ -900,7 +901,7 @@ if prompt:
                         }
                     used_model, answer = ask_ai_with_fallback(
                         api_key, st.session_state.model_id, request_messages,
-                        st.session_state.temperature, models,
+                        st.session_state.temperature, models, task=task, requires_vision=bool(image_payload),
                     )
                 st.markdown(answer)
                 st.caption(f"Powered by {used_model}")

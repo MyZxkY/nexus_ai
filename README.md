@@ -17,6 +17,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
 - Workspace SQLite terisolasi per sesi browser, pencarian riwayat, pengubahan judul, dan ekspor JSON.
 - Privacy & Security Center untuk menghapus seluruh data sesi aktif.
+- Knowledge Base multi-dokumen dengan retrieval lokal berbasis relevansi kata kunci; konteks dokumen disisipkan ke jawaban tanpa layanan embedding berbayar.
 - Intelligence Analytics lokal: percobaan model, jawaban sukses, jumlah fallback, dan waktu respons.
 - Dashboard workspace yang menampilkan jumlah percakapan, pesan tersimpan, dan memori.
 - API key dari Streamlit Secrets atau environment variable.
@@ -74,6 +75,10 @@ Aplikasi dan workflow pemeriksaan ini tidak memerlukan biaya berlangganan tambah
 - Jangan commit `.env` atau `.streamlit/secrets.toml`.
 - Rotasi API key segera jika pernah terpublikasi.
 
+
+## Knowledge Base
+
+Knowledge Base menerima beberapa dokumen teks, PDF, DOCX, XLSX/XLSM, dan PPTX. Konten dibagi menjadi potongan teks dan bagian yang paling relevan dipilih dengan pencocokan kata kunci lokal. Fitur ini tidak memakai embedding atau database vektor, sehingga tetap gratis dan berjalan di sesi browser yang sama.
 
 ## Privasi dan batasan sesi
 

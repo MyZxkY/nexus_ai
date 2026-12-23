@@ -63,9 +63,9 @@ def rank_knowledge_chunks(query, documents, limit=8):
         normalized_chunk = " ".join(tokens)
         if normalized_query and normalized_query in normalized_chunk:
             score += 1.5
-        name_terms = set(tokenize(name))
-        score += 0.35 * len(name_terms & set(query_terms))
         if score > 0:
+            name_terms = set(tokenize(name))
+            score += 0.35 * len(name_terms & set(query_terms))
             ranked.append((score, name, index, chunk))
 
     ranked.sort(key=lambda item: (-item[0], item[1].lower(), item[2]))

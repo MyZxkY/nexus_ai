@@ -95,6 +95,15 @@ class WorkspaceStoreTests(unittest.TestCase):
         documents = [{"name": "notes.txt", "chunks": ["NEXUS workspace database"]}]
         self.assertEqual(rank_knowledge_chunks("yang dan untuk", documents), [])
 
+    def test_sqlite_uses_wal_and_busy_timeout(self):
+        with self.store._connect() as connection:
+            journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
+            busy_timeout = connection.execute("PRAGMA busy_timeout").fetchone()[0]
+            foreign_keys = connection.execute("PRAGMA foreign_keys").fetchone()[0]
+        self.assertEqual(str(journal_mode).lower(), "wal")
+        self.assertEqual(busy_timeout, 15000)
+        self.assertEqual(foreign_keys, 1)
+
     def test_memory_lifecycle_and_stats(self):
         memory_id = self.store.add("Preferensi bahasa Indonesia")
         self.assertEqual(self.store.list()[0]["content"], "Preferensi bahasa Indonesia")

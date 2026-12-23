@@ -12,7 +12,8 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Riset web publik gratis melalui DuckDuckGo dengan tautan sumber yang dapat diperiksa.
 - Backup dan restore seluruh workspace (percakapan dan memori) dalam satu berkas JSON.
 - Ekspor percakapan ke JSON, Markdown, DOCX, dan PDF.
-- Deteksi model gratis berdasarkan harga prompt dan completion yang dilaporkan katalog OpenRouter.
+- Sinkronisasi otomatis katalog model gratis OpenRouter untuk endpoint chat completions; hanya varian `:free` dengan input/output teks dan parameter yang kompatibel.
+- Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. Katalog di-cache 15 menit dan dapat diperbarui manual.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
 - Workspace dengan riwayat percakapan persisten lokal, pencarian judul/isi chat, pengubahan judul, dan ekspor JSON.
 - Dashboard workspace yang menampilkan jumlah percakapan, pesan tersimpan, dan memori.

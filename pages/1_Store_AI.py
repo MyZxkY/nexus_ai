@@ -39,6 +39,15 @@ h1,h2,h3{letter-spacing:-.04em}
 </style>
 """, unsafe_allow_html=True)
 
+def response_error_text(response):
+    try:
+        payload = response.json()
+        error = payload.get("error", {})
+        return str(error.get("message") or "HTTP " + str(response.status_code))
+    except Exception:
+        return "HTTP " + str(response.status_code)
+
+
 def api(path, method="GET", body=None, customer=True, headers=None):
     if not API_URL or not PUBLIC_KEY:
         raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")

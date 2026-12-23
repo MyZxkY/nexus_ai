@@ -44,6 +44,31 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in self.store.list_conversations()], [newer, older])
         self.assertIsNone(self.store.toggle_conversation_pin(99999, True))
 
+    def test_message_feedback_create_update_and_summary(self):
+        chat_id = self.store.create_conversation("Feedback")
+        self.store.save_conversation(chat_id, [
+            {"role": "user", "content": "Hai"},
+            {"role": "assistant", "content": "Halo!"},
+            {"role": "assistant", "content": "Jawaban kedua"},
+        ])
+        self.assertTrue(self.store.rate_message(chat_id, 1, 1))
+        self.assertTrue(self.store.rate_message(chat_id, 2, -1))
+        self.assertEqual(self.store.get_message_feedback(chat_id), {1: 1, 2: -1})
+        self.assertTrue(self.store.rate_message(chat_id, 2, 1))
+        self.assertEqual(self.store.get_message_feedback(chat_id), {1: 1, 2: 1})
+        self.assertEqual(self.store.feedback_summary(), {"total": 2, "positive": 2, "negative": 0})
+        self.assertFalse(self.store.rate_message(99999, 0, 1))
+        with self.assertRaises(ValueError):
+            self.store.rate_message(chat_id, -1, 1)
+        with self.assertRaises(ValueError):
+            self.store.rate_message(chat_id, 1, 0)
+
+    def test_message_feedback_removed_with_conversation(self):
+        chat_id = self.store.create_conversation("Delete feedback")
+        self.assertTrue(self.store.rate_message(chat_id, 0, -1))
+        self.assertTrue(self.store.delete_conversation(chat_id))
+        self.assertEqual(self.store.get_message_feedback(chat_id), {})
+
     def test_preferences_persist_and_are_sanitized(self):
         self.store.save_preferences({
             "mode": "TEAM",

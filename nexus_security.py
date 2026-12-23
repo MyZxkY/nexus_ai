@@ -43,6 +43,26 @@ def validate_office_archive(raw):
     return True
 
 
+def validate_backup_documents(documents):
+    """Validate bounded Knowledge Base documents before importing them."""
+    if not isinstance(documents, list) or len(documents) > 20:
+        raise ValueError("Daftar dokumen Knowledge Base backup tidak valid.")
+    safe = []
+    for document in documents:
+        if not isinstance(document, dict):
+            raise ValueError("Format dokumen Knowledge Base tidak valid.")
+        name = document.get("name", "")
+        chunks = document.get("chunks", [])
+        if not isinstance(name, str) or not name.strip() or len(name) > 120:
+            raise ValueError("Nama dokumen backup tidak valid.")
+        if not isinstance(chunks, list) or not chunks or len(chunks) > 80:
+            raise ValueError("Bagian dokumen backup tidak valid.")
+        if any(not isinstance(chunk, str) or len(chunk) > 1200 for chunk in chunks):
+            raise ValueError("Isi dokumen backup tidak valid atau terlalu panjang.")
+        safe.append({"name": name, "chunks": chunks})
+    return safe
+
+
 def validate_backup_payload(payload):
     """Validate the complete backup before importing any user-controlled records."""
     if not isinstance(payload, dict) or payload.get("format") != "nexus-workspace-v1":

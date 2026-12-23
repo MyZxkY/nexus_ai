@@ -160,11 +160,11 @@ def ask_ai(api_key, model, messages, temperature, api_url=None, provider=None):
     if not response.ok:
         detail = response_error(response)
         if response.status_code == 402:
-            raise RuntimeError("{provider} menolak permintaan (402). Periksa saldo/kuota dan status model gratis.")
+            raise RuntimeError(f"{provider} menolak permintaan (402). Periksa saldo/kuota dan status model gratis.")
         if response.status_code == 429:
             raise RuntimeError("Batas permintaan tercapai (429). Tunggu sebentar lalu coba lagi.")
         if response.status_code in (401, 403):
-            raise RuntimeError("API key {provider} ditolak atau tidak memiliki izin. Periksa Streamlit Secrets.")
+            raise RuntimeError(f"API key {provider} ditolak atau tidak memiliki izin. Periksa Streamlit Secrets.")
         raise RuntimeError(f"{provider} ({response.status_code}): {detail[:350]}")
 
     data = response.json()
@@ -273,7 +273,7 @@ with st.sidebar:
     provider_choice = st.radio("Provider AI", ["OpenRouter", "DeatCode"], index=["OpenRouter", "DeatCode"].index(st.session_state.api_provider), horizontal=True)
     if provider_choice != st.session_state.api_provider:
         st.session_state.api_provider = provider_choice
-        st.session_state.model_id = "openrouter/free" if provider_choice == "OpenRouter" else models[0]["id"] if provider_choice == "OpenRouter" else "gemini-4-carbon"
+        st.session_state.model_id = "openrouter/free" if provider_choice == "OpenRouter" else "gemini-4-carbon"
     ACTIVE_PROVIDER = provider_choice
     ACTIVE_API_URL = DEATCODE_API_URL if provider_choice == "DeatCode" else OPENROUTER_API_URL
     models = get_deatcode_models() if provider_choice == "DeatCode" else get_free_models()

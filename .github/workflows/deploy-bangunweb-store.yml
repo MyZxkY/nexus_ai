@@ -1,0 +1,53 @@
+name: Deploy BangunWeb storefront
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/deploy-bangunweb-store.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download official Mitra Kit HTML template
+        run: |
+          mkdir -p site
+          curl -fL "https://github.com/Bangunweb/toko-html/releases/latest/download/toko-html.zip" -o /tmp/toko-html.zip
+          unzip -q /tmp/toko-html.zip -d /tmp/toko-html
+          cp -a /tmp/toko-html/toko-html/. site/
+
+      - name: Configure public storefront connection
+        run: |
+          cat > site/config.js <<'EOF'
+          /* Public storefront configuration. Never put sk_live keys here. */
+          window.TOKO_CONFIG = {
+            "apiUrl": "https://lynzzxai.bangunweb.com",
+            "publishableKey": "pk_live_MMY1eDFi3i7w5StjBQ2KYEsUa4wL"
+          };
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload storefront artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy storefront
+        id: deployment
+        uses: actions/deploy-pages@v4

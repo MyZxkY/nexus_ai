@@ -21,6 +21,8 @@ from nexus_security import validate_upload_size, validate_office_archive, valida
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+BANGUNWEB_API_URL = "https://router.bangunweb.com/v1/chat/completions"
+BANGUNWEB_MODELS_URL = "https://router.bangunweb.com/v1/models"
 ACTIVE_API_URL = OPENROUTER_API_URL
 ACTIVE_PROVIDER = "OpenRouter"
 REQUEST_TIMEOUT = 90
@@ -235,6 +237,7 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
+    "ai_provider": "OpenRouter",
     "web_search_enabled": False,
     "response_style": "Natural",
     "response_detail": "Seimbang",
@@ -381,7 +384,7 @@ if "conversation_id" not in st.session_state:
     st.session_state.messages = []
 
 def get_api_key(provider):
-    secret_name = "OPENROUTER_API_KEY"
+    secret_name = "BANGUNWEB_API_KEY" if provider == "BangunWeb" else "OPENROUTER_API_KEY"
     key = ""
     try:
         key = st.secrets.get(secret_name, "")
@@ -439,6 +442,43 @@ def get_free_models():
             })
         return models
     except (requests.RequestException, ValueError, TypeError):
+        return []
+
+@st.cache_data(ttl=900, show_spinner=False)
+def get_bangunweb_models():
+    """Load BangunWeb's public OpenAI-compatible model catalog."""
+    try:
+        response = requests.get(BANGUNWEB_MODELS_URL, timeout=25)
+        response.raise_for_status()
+        payload = response.json()
+        items = payload.get("data", []) if isinstance(payload, dict) else []
+        models = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            model_id = str(item.get("id") or "").strip()
+            if not model_id:
+                continue
+            architecture = item.get("architecture") or {}
+            input_modalities = architecture.get("input_modalities") or ["text"]
+            output_modalities = architecture.get("output_modalities") or ["text"]
+            if "text" not in input_modalities or "text" not in output_modalities:
+                continue
+            capabilities = item.get("capabilities") or {}
+            bangunweb_meta = item.get("bangunweb") or {}
+            supported = item.get("supported_parameters") or ["temperature"]
+            models.append({
+                "id": model_id,
+                "name": item.get("display_name") or item.get("name") or model_id,
+                "context_length": item.get("context_length") or 0,
+                "supported_parameters": supported,
+                "input_modalities": input_modalities,
+                "output_modalities": output_modalities,
+                "vision": bool(capabilities.get("vision") or bangunweb_meta.get("vision")),
+            })
+        models.sort(key=lambda item: (item["id"] != "bw-swift", item["name"].lower()))
+        return models
+    except (requests.RequestException, ValueError, TypeError, AttributeError):
         return []
 
 def response_error(response):
@@ -732,9 +772,18 @@ with st.sidebar:
         for key in ("workspace_account_id", "conversation_id", "messages", "knowledge_documents", "workspace_conversation"):
             st.session_state.pop(key, None)
         st.rerun()
-    ACTIVE_PROVIDER = "OpenRouter"
-    ACTIVE_API_URL = OPENROUTER_API_URL
-    models = get_free_models()
+    provider_options = ["OpenRouter", "BangunWeb"]
+    if st.session_state.ai_provider not in provider_options:
+        st.session_state.ai_provider = "OpenRouter"
+    ACTIVE_PROVIDER = st.selectbox(
+        "Provider AI",
+        provider_options,
+        index=provider_options.index(st.session_state.ai_provider),
+        help="Pilih penyedia model. API key dibaca aman dari Streamlit Secrets.",
+        key="ai_provider",
+    )
+    ACTIVE_API_URL = BANGUNWEB_API_URL if ACTIVE_PROVIDER == "BangunWeb" else OPENROUTER_API_URL
+    models = get_bangunweb_models() if ACTIVE_PROVIDER == "BangunWeb" else get_free_models()
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
@@ -756,8 +805,11 @@ with st.sidebar:
         key="custom_instructions_editor",
     )
 
-    options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
+    options = ([{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models) if ACTIVE_PROVIDER == "OpenRouter" else models
     ids = [item["id"] for item in options]
+    if not options:
+        options = [{"id": "bw-swift", "name": "BangunWeb · bw-swift"}] if ACTIVE_PROVIDER == "BangunWeb" else [{"id": "openrouter/free", "name": "NEXUS Smart Router"}]
+        ids = [item["id"] for item in options]
     if st.session_state.model_id not in ids:
         st.session_state.model_id = options[0]["id"]
     selected = st.selectbox(
@@ -767,11 +819,16 @@ with st.sidebar:
         format_func=lambda item: item["name"],
     )
     st.session_state.model_id = selected["id"]
-    st.caption(f"{len(models)} model chat gratis aktif · sinkron otomatis tiap 15 menit")
+    if ACTIVE_PROVIDER == "BangunWeb":
+        st.caption(f"{len(models)} model teks BangunWeb tersedia · katalog sinkron tiap 15 menit")
+        st.info("Pemakaian model BangunWeb mengikuti kuota dan tarif model di akun BangunWeb. Model bw-swift dipilih sebagai default hemat.")
+    else:
+        st.caption(f"{len(models)} model chat gratis OpenRouter aktif · sinkron otomatis tiap 15 menit")
     if not models:
-        st.warning("Katalog OpenRouter sedang tidak dapat dimuat. Smart Router tetap tersedia; coba refresh beberapa saat lagi.")
+        st.warning(f"Katalog {ACTIVE_PROVIDER} sedang tidak dapat dimuat. Coba refresh beberapa saat lagi.")
 
     if st.button("↻ Refresh daftar model", use_container_width=True):
+        get_bangunweb_models.clear()
         get_free_models.clear()
         st.rerun()
 

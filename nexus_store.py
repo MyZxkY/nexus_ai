@@ -161,7 +161,7 @@ def render_store():
             verifier = oauth_verifier(callback_state)
             oauth_session = api("/auth/exchange", "POST", {"code": callback_code, "code_verifier": verifier}, customer=False)
             nexus_user = st.session_state.get("authenticated_user") or {}
-            nexus_email = str(nexus_user.get("email", "") if isinstance(nexus_user, dict) else "").strip().lower()
+            nexus_email = str((nexus_user.get("email") or nexus_user.get("username") or "") if isinstance(nexus_user, dict) else "").strip().lower()
             store_email = str((oauth_session.get("customer") or {}).get("email", "")).strip().lower()
             if not nexus_email or not store_email or not hmac.compare_digest(nexus_email, store_email):
                 raise RuntimeError("Email Google Store harus sama dengan email Google yang dipakai masuk ke NEXUS.")

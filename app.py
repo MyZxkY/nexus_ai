@@ -10,8 +10,12 @@ import streamlit as st
 from nexus_core import WorkspaceStore, safe_calculate
 
 APP_NAME = "NEXUS AI"
-API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODELS_URL = "https://openrouter.ai/api/v1/models"
+OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+DEATCODE_API_URL = "https://copilot.api-github.com/v1/chat/completions"
+DEATCODE_FREE_MODELS = [{"id":"gemini-4-carbon","name":"Gemini 4 Carbon · Gratis"},{"id":"gemini-4-neon","name":"Gemini 4 Neon · Gratis"},{"id":"gemini-3.1-pro-preview","name":"Gemini 3.1 Pro Preview · Gratis"},{"id":"gemini-2.5-pro","name":"Gemini 2.5 Pro · Gratis"},{"id":"gpt-5.4-mini","name":"GPT-5.4 mini · Gratis"},{"id":"gpt-5-mini","name":"GPT-5 mini · Gratis"},{"id":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen · Gratis"},{"id":"gemini-3.7-flash","name":"Gemini 3.7 Flash · Gratis"},{"id":"gemini-3.8-flash","name":"Gemini 3.8 Flash · Gratis"},{"id":"gemini-3.6-flash","name":"Gemini 3.6 Flash · Gratis"},{"id":"gemini-3.5-flash","name":"Gemini 3.5 Flash · Gratis"},{"id":"mai-code-1.1-flash","name":"MAI-Code-1.1-Flash · Gratis"}]
+ACTIVE_API_URL = OPENROUTER_API_URL
+ACTIVE_PROVIDER = "OpenRouter"
 REQUEST_TIMEOUT = 90
 MAX_FILE_CHARS = 25000
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -76,6 +80,7 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
+    "api_provider": "OpenRouter",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
@@ -84,26 +89,23 @@ if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = WORKSPACE.create_conversation()
     st.session_state.messages = []
 
-def get_api_key():
-    """Read key from Streamlit Secrets first, then environment variable."""
+def get_api_key(provider):
+    secret_name = "DEATCODE_API_KEY" if provider == "DeatCode" else "OPENROUTER_API_KEY"
     key = ""
     try:
-        key = st.secrets.get("OPENROUTER_API_KEY", "")
+        key = st.secrets.get(secret_name, "")
     except Exception:
         pass
-    key = key or os.getenv("OPENROUTER_API_KEY", "")
+    key = key or os.getenv(secret_name, "")
     if not key:
-        raise RuntimeError(
-            "API key belum ditemukan. Tambahkan OPENROUTER_API_KEY di "
-            "Streamlit Secrets atau environment variable."
-        )
+        raise RuntimeError(f"API key {provider} belum ditemukan. Tambahkan {secret_name} di Streamlit Cloud → Settings → Secrets.")
     return key.strip()
 
 @st.cache_data(ttl=900, show_spinner=False)
 def get_free_models():
     """Return models whose prompt and completion prices are both zero."""
     try:
-        response = requests.get(MODELS_URL, timeout=20)
+        response = requests.get(OPENROUTER_MODELS_URL, timeout=20)
         response.raise_for_status()
         models = []
         for item in response.json().get("data", []):
@@ -124,6 +126,10 @@ def get_free_models():
     except (requests.RequestException, ValueError):
         return []
 
+def get_deatcode_models():
+    return list(DEATCODE_FREE_MODELS)
+
+
 def response_error(response):
     try:
         payload = response.json()
@@ -134,9 +140,11 @@ def response_error(response):
     except (ValueError, AttributeError):
         return response.text[:300]
 
-def ask_ai(api_key, model, messages, temperature):
+def ask_ai(api_key, model, messages, temperature, api_url=None, provider=None):
+    api_url = api_url or ACTIVE_API_URL
+    provider = provider or ACTIVE_PROVIDER
     response = requests.post(
-        API_URL,
+        api_url,
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -152,12 +160,12 @@ def ask_ai(api_key, model, messages, temperature):
     if not response.ok:
         detail = response_error(response)
         if response.status_code == 402:
-            raise RuntimeError("Provider menolak permintaan (402). Pastikan model benar-benar gratis.")
+            raise RuntimeError("{provider} menolak permintaan (402). Periksa saldo/kuota dan status model gratis.")
         if response.status_code == 429:
             raise RuntimeError("Batas permintaan tercapai (429). Tunggu sebentar lalu coba lagi.")
         if response.status_code in (401, 403):
-            raise RuntimeError("API key ditolak atau tidak memiliki izin. Periksa OpenRouter Secrets.")
-        raise RuntimeError(f"OpenRouter ({response.status_code}): {detail[:350]}")
+            raise RuntimeError("API key {provider} ditolak atau tidak memiliki izin. Periksa Streamlit Secrets.")
+        raise RuntimeError(f"{provider} ({response.status_code}): {detail[:350]}")
 
     data = response.json()
     choices = data.get("choices") or []
@@ -260,9 +268,15 @@ def build_history():
     ]
 
 # Sidebar controls
-models = get_free_models()
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
+    provider_choice = st.radio("Provider AI", ["OpenRouter", "DeatCode"], index=["OpenRouter", "DeatCode"].index(st.session_state.api_provider), horizontal=True)
+    if provider_choice != st.session_state.api_provider:
+        st.session_state.api_provider = provider_choice
+        st.session_state.model_id = "openrouter/free" if provider_choice == "OpenRouter" else models[0]["id"] if provider_choice == "OpenRouter" else "gemini-4-carbon"
+    ACTIVE_PROVIDER = provider_choice
+    ACTIVE_API_URL = DEATCODE_API_URL if provider_choice == "DeatCode" else OPENROUTER_API_URL
+    models = get_deatcode_models() if provider_choice == "DeatCode" else get_free_models()
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
@@ -273,7 +287,7 @@ with st.sidebar:
     st.session_state.mode = mode
     web_search_enabled = st.checkbox("Cari referensi Wikipedia", value=False, help="Pencarian gratis tanpa API key tambahan. Referensi berasal dari Wikipedia.")
 
-    options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
+    options = ([{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models) if provider_choice == "OpenRouter" else models
     ids = [item["id"] for item in options]
     if st.session_state.model_id not in ids:
         st.session_state.model_id = "openrouter/free"
@@ -284,10 +298,13 @@ with st.sidebar:
         format_func=lambda item: item["name"],
     )
     st.session_state.model_id = selected["id"]
-    st.caption(f"{len(models)} model gratis terdeteksi")
+    st.caption(f"{len(models)} model gratis dari {provider_choice}")
+    if provider_choice == "DeatCode":
+        st.caption("Tambahkan DEATCODE_API_KEY di Streamlit Secrets untuk mengaktifkan provider ini.")
 
     if st.button("↻ Refresh daftar model", use_container_width=True):
-        get_free_models.clear()
+        if provider_choice == "OpenRouter":
+            get_free_models.clear()
         st.rerun()
 
     st.divider()
@@ -386,7 +403,7 @@ with st.sidebar:
                 st.error("Backup gagal dipulihkan: " + str(exc)[:250])
 
     st.divider()
-    st.caption("NEXUS AI · OpenRouter · Free models")
+    st.caption(f"NEXUS AI · {provider_choice} · Free models")
 
 # Header
 st.markdown("""
@@ -484,7 +501,7 @@ if prompt:
 
     answer, used_model = "", ""
     try:
-        api_key = get_api_key()
+        api_key = get_api_key(ACTIVE_PROVIDER)
         task, task_instruction = detect_task(prompt)
         history = build_history()
         memory_context = MEMORY_STORE.context()
@@ -570,7 +587,7 @@ if prompt:
                     try:
                         used_model, answer = ask_ai(
                             api_key,
-                            "openrouter/free",
+                            models[0]["id"],
                             [{"role": "user", "content": synthesis_prompt}],
                             st.session_state.temperature,
                         )
@@ -600,7 +617,7 @@ if prompt:
                 comparison_text = "\n\n".join("### " + name + "\n" + body for name, body in comparison_results)
                 with st.spinner("NEXUS membandingkan hasil..."):
                     try:
-                        used_model, answer = ask_ai(api_key, "openrouter/free", [{"role": "user", "content": "Bandingkan jawaban dua model berikut. Jelaskan kesamaan, perbedaan, ketidakpastian, lalu berikan sintesis terbaik tanpa mengarang fakta.\n\n" + comparison_text}], st.session_state.temperature)
+                        used_model, answer = ask_ai(api_key, models[0]["id"], [{"role": "user", "content": "Bandingkan jawaban dua model berikut. Jelaskan kesamaan, perbedaan, ketidakpastian, lalu berikan sintesis terbaik tanpa mengarang fakta.\n\n" + comparison_text}], st.session_state.temperature)
                     except Exception:
                         used_model = "Compare fallback"
                         answer = "## Hasil perbandingan model\n\n" + comparison_text

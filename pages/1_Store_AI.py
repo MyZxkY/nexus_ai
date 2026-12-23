@@ -86,6 +86,7 @@ def rupiah(value):
     return "Rp" + f"{int(value or 0):,}".replace(",", ".")
 
 st.markdown('<div class="nx-store-hero"><small>NEXUS AI · OFFICIAL STORE</small><h1>AI workspace + token store.</h1><p>Beli saldo AI melalui paket resmi toko, bayar QRIS, lalu gunakan model AI langsung di NEXUS. Harga dan saldo mengikuti server toko.</p></div>', unsafe_allow_html=True)
+st.page_link("app.py", label="← Kembali ke NEXUS AI Workspace", icon="✦", use_container_width=True)
 
 if not API_URL or not PUBLIC_KEY:
     st.error("Toko belum tersambung ke akun reseller BangunWeb.")

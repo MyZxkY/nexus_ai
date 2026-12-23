@@ -13,7 +13,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from nexus_core import WorkspaceStore, safe_calculate
+from nexus_core import AuthStore, WorkspaceStore, safe_calculate
 
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -95,12 +95,70 @@ for key, value in {
     if key not in st.session_state:
         st.session_state[key] = value
 
-# Keep each browser session in a separate SQLite file to prevent cross-session history leaks.
-if "workspace_scope" not in st.session_state:
-    st.session_state.workspace_scope = uuid.uuid4().hex
-_workspace_file = os.path.join(tempfile.gettempdir(), "nexus_workspace_" + st.session_state.workspace_scope + ".db")
-WORKSPACE = WorkspaceStore(path=_workspace_file)
+# Account authentication gate. Passwords are never stored in Streamlit session state.
+AUTH_STORE = AuthStore()
+if "authenticated_user" not in st.session_state:
+    st.session_state.authenticated_user = None
+if "login_failures" not in st.session_state:
+    st.session_state.login_failures = 0
+
+if not st.session_state.authenticated_user:
+    st.markdown("""
+    <div class="nx-hero">
+      <div class="nx-mark">✦</div>
+      <h1>NEXUS AI</h1>
+      <p>Masuk atau buat akun untuk menyimpan percakapan dan memori dalam workspace pribadi.</p>
+      <span class="nx-chip">PRIVATE WORKSPACE</span>
+      <span class="nx-chip">FREE ACCOUNT</span>
+    </div>
+    """, unsafe_allow_html=True)
+    login_tab, register_tab = st.tabs(["Masuk", "Buat akun"])
+    with login_tab:
+        with st.form("nexus_login_form"):
+            login_username = st.text_input("Username", max_chars=30, key="login_username")
+            login_password = st.text_input("Password", type="password", max_chars=128, key="login_password")
+            login_submit = st.form_submit_button("Masuk ke NEXUS", use_container_width=True)
+        if login_submit:
+            if st.session_state.login_failures >= 8:
+                st.error("Terlalu banyak percobaan pada sesi ini. Muat ulang halaman sebelum mencoba lagi.")
+            else:
+                user = AUTH_STORE.authenticate(login_username, login_password)
+                if user:
+                    st.session_state.authenticated_user = user
+                    st.session_state.login_failures = 0
+                    st.rerun()
+                else:
+                    st.session_state.login_failures += 1
+                    st.error("Username atau password salah.")
+    with register_tab:
+        with st.form("nexus_register_form"):
+            register_username = st.text_input("Buat username", max_chars=30, key="register_username")
+            register_password = st.text_input("Buat password", type="password", max_chars=128, key="register_password")
+            register_confirm = st.text_input("Ulangi password", type="password", max_chars=128, key="register_confirm")
+            register_submit = st.form_submit_button("Daftar akun gratis", use_container_width=True)
+        if register_submit:
+            if register_password != register_confirm:
+                st.error("Konfirmasi password tidak cocok.")
+            else:
+                try:
+                    user = AUTH_STORE.register(register_username, register_password)
+                    st.session_state.authenticated_user = user
+                    st.success("Akun berhasil dibuat. Selamat datang di NEXUS AI!")
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+    st.caption("Password minimal 10 karakter. Username 3–30 karakter: huruf, angka, titik, _ atau -.")
+    st.warning("Buat akun dengan password unik. Sistem ini belum memiliki verifikasi email atau pemulihan password.")
+    st.stop()
+
+current_user = st.session_state.authenticated_user
+WORKSPACE = WorkspaceStore(path=AUTH_STORE.workspace_path(current_user["id"]))
 MEMORY_STORE = WORKSPACE
+if st.session_state.get("workspace_account_id") != current_user["id"]:
+    st.session_state.workspace_account_id = current_user["id"]
+    st.session_state.conversation_id = WORKSPACE.create_conversation()
+    st.session_state.messages = []
+    st.session_state.knowledge_documents = []
 
 for key, value in {
     "model_attempts": 0, "model_fallbacks": 0, "model_successes": 0,
@@ -440,6 +498,12 @@ def build_history():
 # Sidebar controls
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
+    st.caption("Akun: " + current_user["username"])
+    if st.button("Keluar", key="nexus_logout", use_container_width=True):
+        st.session_state.authenticated_user = None
+        for key in ("workspace_account_id", "conversation_id", "messages", "knowledge_documents", "workspace_conversation"):
+            st.session_state.pop(key, None)
+        st.rerun()
     ACTIVE_PROVIDER = "OpenRouter"
     ACTIVE_API_URL = OPENROUTER_API_URL
     models = get_free_models()

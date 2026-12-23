@@ -13,7 +13,8 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from nexus_core import AuthStore, WorkspaceStore, safe_calculate
+from auth_store import AuthStore
+from nexus_core import WorkspaceStore, safe_calculate
 
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"

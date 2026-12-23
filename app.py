@@ -58,6 +58,12 @@ h2{font-size:1.35rem!important}
 [data-testid="stFileUploader"]{border:1px dashed #5a4a6d;border-radius:14px;background:#17141e}
 [data-testid="stDataFrame"]{border:1px solid #393243;border-radius:12px;overflow:hidden}
 hr{border-color:#302a3b!important}
+.nx-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 26px}
+.nx-overview-card{padding:16px;border:1px solid #3b3149;border-radius:16px;background:linear-gradient(145deg,#201a2b,#14121b);box-shadow:0 12px 30px #00000018}
+.nx-overview-card b{display:block;color:#eee5ff;font:700 12px 'Manrope';letter-spacing:.4px;margin-bottom:6px}
+.nx-overview-card span{display:block;color:#a99eb9;font-size:11px;line-height:1.5}
+.nx-overview-icon{font-size:20px;margin-bottom:9px}
+@media(max-width:640px){.nx-overview{grid-template-columns:1fr;gap:8px}.nx-overview-card{padding:13px}.nx-overview-icon{display:inline-block;margin:0 8px 0 0}}
 @media(max-width:640px){.block-container{padding:.8rem .8rem 4rem}.nx-top{margin-bottom:20px}.nx-hero{padding:15px 0 22px}.nx-hero h1{font-size:34px}.nx-status{font-size:9px;letter-spacing:.7px}.nx-chip{font-size:9px;padding:6px 9px}[data-testid="stChatMessage"]{padding:13px;border-radius:15px}}
 </style>
 """, unsafe_allow_html=True)
@@ -393,6 +399,11 @@ st.markdown("""
   <span class="nx-chip">✧ SMART ROUTING</span>
   <span class="nx-chip">◈ MULTI-AGENT TEAM</span>
   <span class="nx-chip">◇ FREE MODELS</span>
+</div>
+<div class="nx-overview">
+  <div class="nx-overview-card"><div class="nx-overview-icon">⌘</div><b>SMART WORKSPACE</b><span>Kelola percakapan, memori, dan file dari satu ruang kerja.</span></div>
+  <div class="nx-overview-card"><div class="nx-overview-icon">◈</div><b>AI MULTI-MODE</b><span>Gunakan AUTO, TEAM, atau COMPARE sesuai kebutuhan.</span></div>
+  <div class="nx-overview-card"><div class="nx-overview-icon">↗</div><b>FREE-FIRST ENGINE</b><span>Prioritaskan model gratis dengan opsi cadangan otomatis.</span></div>
 </div>
 """, unsafe_allow_html=True)
 

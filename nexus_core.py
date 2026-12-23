@@ -38,54 +38,54 @@ def rank_knowledge_chunks(query, documents, limit=8):
             # A native-extension issue must never take down the main Streamlit app.
             pass
 
-        tokenize = lambda value: re.findall(r"[a-z0-9_]{2,}", str(value).lower())
-        query_terms = [term for term in tokenize(query) if term not in _KB_STOPWORDS]
-        if not query_terms or not documents:
-            return []
+    tokenize = lambda value: re.findall(r"[a-z0-9_]{2,}", str(value).lower())
+    query_terms = [term for term in tokenize(query) if term not in _KB_STOPWORDS]
+    if not query_terms or not documents:
+        return []
 
-        candidates = []
-        for document in documents:
-            name = str(document.get("name", "Dokumen"))[:120]
-            for index, chunk in enumerate(document.get("chunks", [])):
-                text = str(chunk)[:1200]
-                tokens = tokenize(text)
-                if tokens:
-                    candidates.append((name, index, text, tokens))
+    candidates = []
+    for document in documents:
+        name = str(document.get("name", "Dokumen"))[:120]
+        for index, chunk in enumerate(document.get("chunks", [])):
+            text = str(chunk)[:1200]
+            tokens = tokenize(text)
+            if tokens:
+                candidates.append((name, index, text, tokens))
 
-        if not candidates:
-            return []
+    if not candidates:
+        return []
 
-        total = len(candidates)
-        average_length = max(1.0, sum(len(item[3]) for item in candidates) / total)
-        document_frequency = {
-            term: sum(1 for item in candidates if term in set(item[3]))
-            for term in set(query_terms)
-        }
-        ranked = []
-        for name, index, chunk, tokens in candidates:
-            frequencies = {}
-            for term in tokens:
-                frequencies[term] = frequencies.get(term, 0) + 1
-            length_norm = len(tokens) / average_length
-            score = 0.0
-            for term in set(query_terms):
-                frequency = frequencies.get(term, 0)
-                if not frequency:
-                    continue
-                inverse_frequency = math.log(1 + (total - document_frequency[term] + 0.5) /
-                                             (document_frequency[term] + 0.5))
-                score += inverse_frequency * (frequency * 2.2) / (frequency + 1.2 * (0.25 + 0.75 * length_norm))
-            normalized_query = " ".join(query_terms)
-            normalized_chunk = " ".join(tokens)
-            if normalized_query and normalized_query in normalized_chunk:
-                score += 1.5
-            if score > 0:
-                name_terms = set(tokenize(name))
-                score += 0.35 * len(name_terms & set(query_terms))
-                ranked.append((score, name, index, chunk))
+    total = len(candidates)
+    average_length = max(1.0, sum(len(item[3]) for item in candidates) / total)
+    document_frequency = {
+        term: sum(1 for item in candidates if term in set(item[3]))
+        for term in set(query_terms)
+    }
+    ranked = []
+    for name, index, chunk, tokens in candidates:
+        frequencies = {}
+        for term in tokens:
+            frequencies[term] = frequencies.get(term, 0) + 1
+        length_norm = len(tokens) / average_length
+        score = 0.0
+        for term in set(query_terms):
+            frequency = frequencies.get(term, 0)
+            if not frequency:
+                continue
+            inverse_frequency = math.log(1 + (total - document_frequency[term] + 0.5) /
+                                         (document_frequency[term] + 0.5))
+            score += inverse_frequency * (frequency * 2.2) / (frequency + 1.2 * (0.25 + 0.75 * length_norm))
+        normalized_query = " ".join(query_terms)
+        normalized_chunk = " ".join(tokens)
+        if normalized_query and normalized_query in normalized_chunk:
+            score += 1.5
+        if score > 0:
+            name_terms = set(tokenize(name))
+            score += 0.35 * len(name_terms & set(query_terms))
+            ranked.append((score, name, index, chunk))
 
-        ranked.sort(key=lambda item: (-item[0], item[1].lower(), item[2]))
-        return ranked[:max(1, min(int(limit), 20))]
+    ranked.sort(key=lambda item: (-item[0], item[1].lower(), item[2]))
+    return ranked[:max(1, min(int(limit), 20))]
 
 
 

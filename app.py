@@ -228,8 +228,8 @@ try:
             subject=subject, email=email,
             display_name=str(claims.get("name") or email.split("@")[0]),
         )
-except (AttributeError, RuntimeError):
-    # Streamlit versions without OIDC support can still use local account login.
+except Exception:
+    # OIDC may be unavailable until the owner adds Google credentials in app Secrets.
     google_user = None
 
 if google_user:
@@ -249,12 +249,21 @@ if not st.session_state.authenticated_user:
       <span class="nx-chip">PRIVATE WORKSPACE</span>
     </div>
     """, unsafe_allow_html=True)
+    auth_settings = {}
     try:
+        auth_settings = st.secrets.get("auth", {})
+    except Exception:
+        pass
+    google_oidc_ready = all(
+        auth_settings.get(key)
+        for key in ("redirect_uri", "cookie_secret", "client_id", "client_secret", "server_metadata_url")
+    )
+    if google_oidc_ready:
         st.button("Lanjutkan dengan Google", type="primary", use_container_width=True,
                   on_click=st.login)
-        st.caption("Login Google menggunakan OpenID Connect bawaan Streamlit.")
-    except (AttributeError, TypeError):
-        st.info("Login Google memerlukan Streamlit 1.42 atau lebih baru.")
+        st.caption("Login Google aman melalui OpenID Connect. Sesi browser bertahan hingga 30 hari.")
+    else:
+        st.info("Login Google siap di kode, tetapi pemilik aplikasi perlu mengisi kredensial OAuth di Streamlit → Settings → Secrets. Panduannya ada di GOOGLE_LOGIN_SETUP.md.")
     st.divider()
     with st.expander("Masuk / daftar dengan username (opsi cadangan)"):
         login_tab, register_tab = st.tabs(["Masuk", "Buat akun"])

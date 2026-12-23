@@ -2,6 +2,9 @@ import base64
 import io
 import json
 import os
+import tempfile
+import time
+import uuid
 from urllib.parse import parse_qs, urlparse
 from datetime import datetime
 
@@ -22,8 +25,8 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
-WORKSPACE = WorkspaceStore()
-MEMORY_STORE = WORKSPACE
+WORKSPACE = None
+MEMORY_STORE = None
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
@@ -87,6 +90,20 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
+}.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+# Keep each browser session in a separate SQLite file to prevent cross-session history leaks.
+if "workspace_scope" not in st.session_state:
+    st.session_state.workspace_scope = uuid.uuid4().hex
+_workspace_file = os.path.join(tempfile.gettempdir(), "nexus_workspace_" + st.session_state.workspace_scope + ".db")
+WORKSPACE = WorkspaceStore(path=_workspace_file)
+MEMORY_STORE = WORKSPACE
+
+for key, value in {
+    "model_attempts": 0, "model_fallbacks": 0, "model_successes": 0,
+    "last_model_latency": None, "last_model_used": "",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
@@ -216,17 +233,25 @@ def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, availa
         if item.get("id") and item["id"] not in candidates
     )
     last_error = None
+    started = time.perf_counter()
+    attempted = 0
     for model_id in candidates[:6]:
+        attempted += 1
+        st.session_state.model_attempts += 1
         try:
-            return ask_ai(api_key, model_id, messages, temperature)
+            used_model, answer = ask_ai(api_key, model_id, messages, temperature)
+            st.session_state.model_successes += 1
+            st.session_state.model_fallbacks += max(0, attempted - 1)
+            st.session_state.last_model_latency = round(time.perf_counter() - started, 2)
+            st.session_state.last_model_used = used_model
+            return used_model, answer
         except (RuntimeError, requests.RequestException) as exc:
             last_error = exc
             message = str(exc).lower()
-            if any(token in message for token in ("api key", "401", "403", "402")):
+            if any(token in message for token in ("api key", "401", "403", "402", "400")):
                 raise
-    raise RuntimeError(
-        "Model utama dan model cadangan gagal. " + str(last_error or "Coba lagi nanti.")
-    )
+    st.session_state.last_model_latency = round(time.perf_counter() - started, 2)
+    raise RuntimeError("Model utama dan model cadangan gagal. " + str(last_error or "Coba lagi nanti."))
 
 class SearchResultParser:
     """Small HTML parser for DuckDuckGo public result cards."""
@@ -473,8 +498,24 @@ with st.sidebar:
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
+    with st.expander("🛡️ Privacy & Security Center", expanded=False):
+        st.success("Workspace dan memori dipisahkan per sesi browser.")
+        st.caption("Penyimpanan memakai SQLite sementara di server. Sesi baru memiliki ruang terpisah; data dapat hilang saat server melakukan restart atau deployment ulang.")
+        if st.button("Hapus seluruh data sesi ini", key="delete_session_data", use_container_width=True):
+            WORKSPACE.clear()
+            for saved in WORKSPACE.list_conversations(limit=100):
+                WORKSPACE.delete_conversation(saved["id"])
+            st.session_state.messages = []
+            st.session_state.conversation_id = WORKSPACE.create_conversation()
+            st.session_state.model_attempts = 0
+            st.session_state.model_fallbacks = 0
+            st.session_state.model_successes = 0
+            st.session_state.last_model_latency = None
+            st.session_state.last_model_used = ""
+            st.rerun()
+
     with st.expander("🧠 Memori jangka panjang", expanded=False):
-        st.caption("Memori disimpan lokal di SQLite. NEXUS hanya mengingat hal yang kamu simpan sendiri.")
+        st.caption("Memori hanya tersedia di sesi browser ini. Tambahkan sendiri dan hapus kapan saja.")
         memory_draft = st.text_area("Simpan informasi untuk diingat", max_chars=2000, key="memory_draft")
         if st.button("Simpan memori", key="save_memory", use_container_width=True):
             try:
@@ -568,6 +609,16 @@ metric_cols = st.columns(3)
 metric_cols[0].metric("Percakapan", workspace_stats["conversations"])
 metric_cols[1].metric("Pesan tersimpan", workspace_stats["messages"])
 metric_cols[2].metric("Memori", workspace_stats["memories"])
+
+with st.expander("📊 Intelligence analytics · performa sesi", expanded=False):
+    analytics_cols = st.columns(4)
+    analytics_cols[0].metric("Percobaan model", st.session_state.model_attempts)
+    analytics_cols[1].metric("Jawaban sukses", st.session_state.model_successes)
+    analytics_cols[2].metric("Fallback", st.session_state.model_fallbacks)
+    analytics_cols[3].metric("Waktu respons terakhir", f"{st.session_state.last_model_latency}s" if st.session_state.last_model_latency is not None else "—")
+    if st.session_state.last_model_used:
+        st.caption("Model terakhir: " + st.session_state.last_model_used)
+    st.caption("Statistik hanya untuk sesi browser ini; tidak dikirim ke layanan analitik eksternal.")
 
 with st.expander("✦ Prompt Studio · Template siap pakai", expanded=False):
     st.caption("Pilih template untuk mengisi kolom chat secara otomatis.")

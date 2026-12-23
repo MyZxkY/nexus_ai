@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# Keep only the newest validation run for each branch/PR.
+concurrency:
+  group: nexus-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

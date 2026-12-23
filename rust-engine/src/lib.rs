@@ -124,7 +124,7 @@ mod tests {
 
     #[test]
     fn clamps_result_count_and_bounds_chunk_text() {
-        let docs = vec![("notes.txt".to_string(), vec![format!("{} nexus", "word ".repeat(2_000))])];
+        let docs = vec![("notes.txt".to_string(), vec![format!("nexus {}", "word ".repeat(2_000))])];
         let ranked = rank_chunks("nexus", &docs, 100);
         assert_eq!(ranked.len(), 1);
         assert!(ranked[0].text.chars().count() <= 1_200);

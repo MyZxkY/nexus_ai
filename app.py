@@ -801,6 +801,7 @@ def build_history():
 # Sidebar controls
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
+    st.page_link("pages/1_Store_AI.py", label="Store · Token & QRIS", icon="🛍️", use_container_width=True)
     st.caption("Akun: " + current_user["username"])
     st.caption("Akun Google" if google_user else "Akun NEXUS")
     if st.button("Keluar", key="nexus_logout", use_container_width=True):
@@ -1063,6 +1064,14 @@ st.markdown("""
 </section>
 <div class="nx-maker"><span>PERSONAL AI COMMAND CENTER</span><span>CREATED WITH ♥ BY <strong>MyZxKyY</strong></span></div>
 """, unsafe_allow_html=True)
+
+# Unified entry point for the BangunWeb storefront and customer AI balance.
+store_cols = st.columns([1.25, 1])
+with store_cols[0]:
+    st.markdown("### 🛍️ NEXUS STORE · AI dalam satu tempat")
+    st.caption("Lihat paket token, isi saldo lewat QRIS, kelola API key, dan lanjut ngobrol dengan AI dari akun toko BangunWeb.")
+with store_cols[1]:
+    st.page_link("pages/1_Store_AI.py", label="Buka Store & Token AI →", icon="🛒", use_container_width=True)
 
 # Workspace overview
 workspace_stats = WORKSPACE.stats()

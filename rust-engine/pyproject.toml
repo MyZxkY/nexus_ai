@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "nexus-engine"
+version = "0.1.0"
+description = "Optional Rust acceleration engine for NEXUS AI"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "_nexus_engine"

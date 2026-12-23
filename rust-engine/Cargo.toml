@@ -1,0 +1,15 @@
+[package]
+name = "nexus-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Optional high-performance Rust engine for NEXUS AI"
+license = "MIT"
+
+[lib]
+name = "nexus_engine"
+path = "src/lib.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

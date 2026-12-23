@@ -1196,10 +1196,10 @@ if prompt:
             "Mendalam": "Berikan analisis lebih lengkap, contoh, pertimbangan, dan langkah implementasi bila relevan.",
         }
         task_instruction += "\n\nPreferensi jawaban pengguna: " + style_guides.get(st.session_state.response_style, style_guides["Natural"]) + " " + detail_guides.get(st.session_state.response_detail, detail_guides["Seimbang"])
-    custom_instruction = str(st.session_state.get("custom_instructions", "")).strip()[:1200]
-    if custom_instruction:
-        task_instruction += "\n\nInstruksi pribadi pengguna (ikuti selama tidak bertentangan dengan keamanan dan instruksi sistem):\n" + custom_instruction
-        if image_payload and st.session_state.mode != "AUTO":
+        custom_instruction = str(st.session_state.get("custom_instructions", "")).strip()[:1200]
+        if custom_instruction:
+            task_instruction += "\n\nInstruksi pribadi pengguna (ikuti selama tidak bertentangan dengan keamanan dan instruksi sistem):\n" + custom_instruction
+            if image_payload and st.session_state.mode != "AUTO":
             raise RuntimeError("Analisis gambar saat ini tersedia di mode AUTO. Ganti mode sebelum mengirim gambar.")
         history = build_history()
         memory_context = MEMORY_STORE.context()

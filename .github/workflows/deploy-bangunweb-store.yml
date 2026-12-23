@@ -23,11 +23,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download official Mitra Kit HTML template
+      - name: Download the exact Mitra Kit version supplied by the owner
         run: |
           mkdir -p site
-          curl -fL "https://github.com/Bangunweb/toko-html/releases/latest/download/toko-html.zip" -o /tmp/toko-html.zip
+          curl -fL "https://github.com/Bangunweb/toko-html/releases/download/v1.3.0/toko-html.zip" -o /tmp/toko-html.zip
           unzip -q /tmp/toko-html.zip -d /tmp/toko-html
+          test "$(cat /tmp/toko-html/toko-html/.mitra-kit-version)" = "1.3.0"
           cp -a /tmp/toko-html/toko-html/. site/
 
       - name: Configure public storefront connection

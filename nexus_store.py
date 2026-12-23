@@ -2,10 +2,6 @@
 import os
 import ipaddress
 import uuid
-import hashlib
-import secrets
-import base64
-from urllib.parse import urlencode
 import requests
 import streamlit as st
 
@@ -133,50 +129,11 @@ def render_store():
     
     store_name = store.get("name") or "NEXUS Store"
     st.caption("Terhubung ke toko: **" + store_name + "**")
-    # Complete the official BangunWeb Google OAuth callback. The verifier and
-    # state remain server-side in Streamlit session state; only the S256 challenge
-    # and one-time state are sent through the browser redirect.
-    callback_code = str(st.query_params.get("code", "") or "")
-    callback_state = str(st.query_params.get("state", "") or "")
-    callback_error = str(st.query_params.get("error", "") or "")
-    if callback_code or callback_state or callback_error:
-        expected_state = st.session_state.pop("bw_google_oauth_state", "")
-        verifier = st.session_state.pop("bw_google_oauth_verifier", "")
-        try:
-            if callback_error:
-                raise RuntimeError("Masuk Google gagal: " + callback_error.replace("_", " "))
-            if not callback_code or not callback_state or not expected_state or not secrets.compare_digest(callback_state, expected_state):
-                raise RuntimeError("Sesi login Google tidak valid atau kedaluwarsa. Silakan coba lagi.")
-            save_session(api("/auth/exchange", "POST", {"code": callback_code, "code_verifier": verifier}, customer=False))
-            st.query_params.clear()
-            st.rerun()
-        except Exception as exc:
-            st.query_params.clear()
-            st.error(str(exc))
-
     customer = st.session_state.get("bw_customer")
     
     if not customer:
         login_tab, register_tab = st.tabs(["Masuk", "Daftar"])
         with login_tab:
-            google_enabled = bool((store.get("features") or {}).get("google_login"))
-            if google_enabled:
-                return_to = secret("BANGUNWEB_TOKO_GOOGLE_RETURN_URL", "https://nexus-aifree.streamlit.app/")
-                verifier = base64.urlsafe_b64encode(secrets.token_bytes(48)).decode("ascii").rstrip("=")
-                challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).decode("ascii").rstrip("=")
-                state = secrets.token_urlsafe(32)
-                st.session_state.bw_google_oauth_verifier = verifier
-                st.session_state.bw_google_oauth_state = state
-                google_params = urlencode({
-                    "key": PUBLIC_KEY,
-                    "return_to": return_to,
-                    "code_challenge": challenge,
-                    "code_challenge_method": "S256",
-                    "state": state,
-                })
-                st.link_button("Masuk dengan Google", API_URL + "/toko/v1/auth/google?" + google_params, type="primary", use_container_width=True)
-                st.caption("Login Google resmi BangunWeb · PKCE S256")
-                st.divider()
             with st.form("bw_store_login"):
                 email = st.text_input("Email", key="bw_login_email")
                 password = st.text_input("Password", type="password", key="bw_login_password")

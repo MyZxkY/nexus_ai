@@ -1,6 +1,9 @@
 import io
 import unittest
 import zipfile
+import sys
+import types
+from unittest.mock import patch
 
 from nexus_security import (
     validate_backup_payload,
@@ -78,6 +81,15 @@ class BackupSecurityTests(unittest.TestCase):
             with self.subTest(name=name):
                 with self.assertRaises(ValueError):
                     validate_backup_documents([{"name": name, "chunks": ["content"]}])
+
+    def test_native_validator_cannot_bypass_python_path_checks(self):
+        native = types.ModuleType("_nexus_engine")
+        native.validate_filename_py = lambda name: True
+        with patch.dict(sys.modules, {"_nexus_engine": native}):
+            from nexus_security import _native_filename_is_safe
+            self.assertFalse(_native_filename_is_safe("folder\\secret.txt"))
+            self.assertFalse(_native_filename_is_safe("../secret.txt"))
+            self.assertTrue(_native_filename_is_safe("notes.txt"))
 
     def test_invalid_knowledge_backup_documents_are_rejected(self):
         invalid = [

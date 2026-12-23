@@ -1046,9 +1046,15 @@ with st.sidebar:
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 
-# NEXUS unified workspace: AI chat and BangunWeb store in one screen.
-_tab_chat, _tab_store = st.tabs(["✦ NEXUS AI", "◈ STORE · TOKEN & QRIS"])
-with _tab_chat:
+# NEXUS unified workspace: mobile-friendly navigation between AI and Store.
+_active_workspace = st.radio(
+    "Pilih workspace",
+    ["✦ NEXUS AI", "◈ STORE · TOKEN & QRIS"],
+    horizontal=True,
+    label_visibility="collapsed",
+    key="nexus_workspace_choice",
+)
+if _active_workspace == "✦ NEXUS AI":
     # Header — JARVIS-inspired command deck
     st.markdown("""
     <div class="nx-top">
@@ -1069,13 +1075,6 @@ with _tab_chat:
     <div class="nx-maker"><span>PERSONAL AI COMMAND CENTER</span><span>CREATED WITH ♥ BY <strong>MyZxKyY</strong></span></div>
     """, unsafe_allow_html=True)
     
-    # Unified entry point for the BangunWeb storefront and customer AI balance.
-    store_cols = st.columns([1.25, 1])
-    with store_cols[0]:
-        st.markdown("### 🛍️ NEXUS STORE · AI dalam satu tempat")
-        st.caption("Lihat paket token, isi saldo lewat QRIS, kelola API key, dan lanjut ngobrol dengan AI dari akun toko BangunWeb.")
-    with store_cols[1]:
-        st.info("Buka halaman **1_Store_AI** dari menu navigasi halaman Streamlit untuk mengakses toko dan token AI.")
     
     # Workspace overview
     workspace_stats = WORKSPACE.stats()
@@ -1499,5 +1498,5 @@ with _tab_chat:
             file_name='nexus-chat.pdf', mime='application/pdf', use_container_width=True,
         )
     
-with _tab_store:
+else:
     render_store()

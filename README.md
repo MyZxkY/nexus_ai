@@ -1,4 +1,4 @@
-# NEXUS AI 3.0
+# NEXUS AI 3.1
 
 NEXUS AI kini memiliki dashboard workspace, pencarian riwayat percakapan, pengelolaan judul chat, dan ringkasan aktivitas workspace. Upgrade ini tetap mempertahankan mode AI dan alur gratis berbasis OpenRouter.
 
@@ -15,7 +15,9 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Sinkronisasi otomatis katalog model gratis OpenRouter untuk endpoint chat completions; hanya varian `:free` dengan input/output teks dan parameter yang kompatibel.
 - Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. Katalog di-cache 15 menit dan dapat diperbarui manual.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
-- Workspace SQLite terisolasi per sesi browser, pencarian riwayat, pengubahan judul, dan ekspor JSON.
+- Login/register/logout akun NEXUS dengan username unik dan password hash PBKDF2-HMAC-SHA256 bersalt.
+- Workspace SQLite terpisah per akun, sehingga riwayat dan memori tidak bercampur antar-akun.
+- Pencarian riwayat, pengubahan judul, dan ekspor JSON.
 - Privacy & Security Center untuk menghapus seluruh data sesi aktif.
 - Knowledge Base multi-dokumen dengan retrieval lokal berbasis relevansi kata kunci; konteks dokumen disisipkan ke jawaban tanpa layanan embedding berbayar.
 - Intelligence Analytics lokal: percobaan model, jawaban sukses, jumlah fallback, dan waktu respons.
@@ -83,3 +85,10 @@ Knowledge Base menerima beberapa dokumen teks, PDF, DOCX, XLSX/XLSM, dan PPTX. K
 ## Privasi dan batasan sesi
 
 Workspace dipisahkan berdasarkan ID sesi Streamlit yang dibuat acak. Ini bukan sistem autentikasi: data tidak dapat dipulihkan sebagai akun saat pengguna membuka sesi atau perangkat baru. Jangan menyimpan data sangat sensitif pada deployment publik. API key tetap harus disimpan di Streamlit Secrets atau environment variable.
+
+
+## Akun NEXUS
+
+Pengguna dapat membuat akun dengan username 3–30 karakter (`a-z`, angka, titik, `_`, `-`) dan password 10–128 karakter. Password tidak disimpan dalam bentuk teks; NEXUS menyimpan hash PBKDF2-HMAC-SHA256 dengan salt acak per akun. Login, registrasi, dan logout tersedia langsung di halaman aplikasi. Belum tersedia verifikasi email, reset password, atau pemulihan akun.
+
+Database akun berada di `NEXUS_AUTH_DB` (default `nexus_accounts.db`). Database workspace per akun disimpan di `NEXUS_DATA_DIR` (default `nexus_users/`). Untuk hosting cloud, direktori tersebut harus memakai disk persisten yang didukung platform jika data perlu bertahan setelah restart/deployment. Tanpa disk persisten, akun dan riwayat dapat hilang ketika instance dibangun ulang. Untuk aplikasi publik, aktifkan HTTPS dan batasi akses admin/hosting; fitur ini bukan pengganti audit keamanan profesional.

@@ -1,5 +1,6 @@
 """BangunWeb store UI embedded inside the unified NEXUS app."""
 import os
+import ipaddress
 import uuid
 import requests
 import streamlit as st
@@ -44,12 +45,32 @@ def render_store():
             raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY harus berupa kunci rahasia sk_live_ dari toko yang sama. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")
         h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
         if server_auth:
+            # Prefer Streamlit's connection IP; fall back to forwarding headers
+            # supplied by the hosting reverse proxy (never send the whole chain).
+            candidates = []
             try:
-                client_ip = str(st.context.ip or "").strip()
+                candidates.append(str(st.context.ip or "").strip())
             except Exception:
-                client_ip = ""
+                pass
+            try:
+                proxy_headers = st.context.headers
+                for header_name in ("X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP"):
+                    raw_value = str(proxy_headers.get(header_name, "") or "").strip()
+                    if raw_value:
+                        candidates.append(raw_value.split(",")[0].strip())
+            except Exception:
+                pass
+            client_ip = ""
+            for candidate in candidates:
+                try:
+                    parsed_ip = ipaddress.ip_address(candidate)
+                    if not (parsed_ip.is_unspecified or parsed_ip.is_multicast):
+                        client_ip = str(parsed_ip)
+                        break
+                except ValueError:
+                    continue
             if not client_ip:
-                raise RuntimeError("IP pengunjung tidak terdeteksi oleh server. Login aman belum bisa diproses dari hosting ini.")
+                raise RuntimeError("IP pengunjung tidak tersedia dari Streamlit maupun header proxy hosting. Login aman belum bisa diproses; hosting perlu meneruskan X-Forwarded-For.")
             h["X-Client-IP"] = client_ip
         if customer and st.session_state.get("bw_access"):
             h["Authorization"] = "Bearer " + st.session_state.bw_access

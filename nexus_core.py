@@ -5,6 +5,7 @@ import hmac
 import uuid
 import math
 import json
+import re
 from contextlib import contextmanager
 import os
 import sqlite3

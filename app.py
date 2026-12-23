@@ -501,6 +501,20 @@ metric_cols[0].metric("Percakapan", workspace_stats["conversations"])
 metric_cols[1].metric("Pesan tersimpan", workspace_stats["messages"])
 metric_cols[2].metric("Memori", workspace_stats["memories"])
 
+with st.expander("✦ Prompt Studio · Template siap pakai", expanded=False):
+    st.caption("Pilih template untuk mengisi kolom chat secara otomatis.")
+    prompt_templates = {
+        "Riset mendalam": "Lakukan riset mendalam tentang [topik]. Berikan ringkasan, temuan utama, sumber, keterbatasan, dan kesimpulan.",
+        "Review kode": "Tinjau kode berikut. Cari bug, risiko keamanan, masalah performa, dan berikan versi perbaikan beserta alasannya: [tempel kode]",
+        "Analisis dokumen": "Analisis dokumen terlampir. Buat ringkasan eksekutif, poin penting, risiko, dan rekomendasi tindakan.",
+        "Rencana proyek": "Buat rencana proyek untuk [tujuan] yang mencakup tahapan, prioritas, estimasi waktu, risiko, dan kriteria keberhasilan.",
+        "Belajar bertahap": "Ajarkan [topik] dari dasar sampai mahir dengan contoh, latihan, dan evaluasi pemahaman.",
+    }
+    template_name = st.selectbox("Template", list(prompt_templates), key="prompt_template_choice")
+    if st.button("Gunakan template", key="use_prompt_template", use_container_width=True):
+        st.session_state.pending_prompt = prompt_templates[template_name]
+        st.rerun()
+
 with st.expander("🧰 Tools cepat · Kalkulator", expanded=False):
     expression = st.text_input("Ekspresi", placeholder="Contoh: sqrt(144) + 25 * 2", key="calc_expression")
     if st.button("Hitung", key="calculate_expression"):
@@ -517,6 +531,8 @@ with st.expander("＋ Lampirkan dokumen", expanded=False):
     )
     if uploaded:
         st.caption(f"File siap dianalisis: {uploaded.name}")
+        if uploaded.name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+            st.image(uploaded, caption="Gambar siap dianalisis oleh model vision.", use_container_width=True)
         if uploaded.name.lower().endswith(".csv"):
             try:
                 preview = pd.read_csv(io.BytesIO(uploaded.getvalue()), nrows=5000)

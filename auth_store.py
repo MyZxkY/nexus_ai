@@ -1,0 +1,119 @@
+"""Account authentication store for NEXUS AI."""
+import hashlib
+import hmac
+import os
+import re
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime
+
+
+class AuthStore:
+    """SQLite account registry with salted PBKDF2 password hashes."""
+
+    ITERATIONS = 310000
+
+    def __init__(self, path=None):
+        self.path = path or os.getenv("NEXUS_AUTH_DB", "nexus_accounts.db")
+        parent = os.path.dirname(os.path.abspath(self.path))
+        os.makedirs(parent, exist_ok=True)
+        with self._connect() as connection:
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS accounts (
+                    id TEXT PRIMARY KEY,
+                    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash BLOB NOT NULL,
+                    salt BLOB NOT NULL,
+                    iterations INTEGER NOT NULL,
+                    created_at TEXT NOT NULL
+                )"""
+            )
+        try:
+            os.chmod(self.path, 0o600)
+        except OSError:
+            pass
+
+    @contextmanager
+    def _connect(self):
+        connection = sqlite3.connect(self.path, timeout=15)
+        connection.row_factory = sqlite3.Row
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _validate_username(username):
+        import re
+        username = str(username).strip().lower()
+        if not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
+            raise ValueError("Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip.")
+        return username
+
+    @staticmethod
+    def _validate_password(password):
+        password = str(password)
+        if len(password) < 10:
+            raise ValueError("Password minimal 10 karakter.")
+        if len(password) > 128:
+            raise ValueError("Password maksimal 128 karakter.")
+        return password
+
+    @classmethod
+    def _derive(cls, password, salt, iterations=None):
+        return hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt,
+            int(iterations or cls.ITERATIONS)
+        )
+
+    def register(self, username, password):
+        username = self._validate_username(username)
+        password = self._validate_password(password)
+        salt = os.urandom(16)
+        digest = self._derive(password, salt)
+        account_id = str(uuid.uuid4())
+        try:
+            with self._connect() as connection:
+                connection.execute(
+                    """INSERT INTO accounts
+                       (id, username, password_hash, salt, iterations, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (account_id, username, digest, salt, self.ITERATIONS,
+                     datetime.now().isoformat(timespec="seconds")),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise ValueError("Username sudah digunakan. Pilih username lain.") from exc
+        return {"id": account_id, "username": username}
+
+    def authenticate(self, username, password):
+        username = str(username).strip().lower()[:30]
+        password = str(password)
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id, username, password_hash, salt, iterations FROM accounts WHERE username = ? COLLATE NOCASE",
+                (username,),
+            ).fetchone()
+        if not row:
+            # Perform a dummy derivation to reduce username-enumeration timing differences.
+            self._derive(password[:128], b"nexus-dummy-salt")
+            return None
+        candidate = self._derive(password[:128], row["salt"], row["iterations"])
+        if not hmac.compare_digest(candidate, row["password_hash"]):
+            return None
+        return {"id": row["id"], "username": row["username"]}
+
+    def workspace_path(self, account_id):
+        # Never use a user-supplied username as a filesystem path.
+        safe_id = hashlib.sha256(str(account_id).encode("utf-8")).hexdigest()
+        base_dir = os.getenv("NEXUS_DATA_DIR", "nexus_users")
+        os.makedirs(base_dir, mode=0o700, exist_ok=True)
+        try:
+            os.chmod(base_dir, 0o700)
+        except OSError:
+            pass
+        return os.path.join(base_dir, safe_id + ".db")

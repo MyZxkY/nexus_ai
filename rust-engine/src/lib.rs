@@ -1,5 +1,7 @@
 //! Optional Rust acceleration primitives for NEXUS AI.
-//! The Python application remains the runtime fallback until a compiled binding is enabled.
+//! The Python application remains the runtime fallback when the extension is unavailable.
+
+use pyo3::prelude::*;
 
 use std::collections::{HashMap, HashSet};
 
@@ -112,6 +114,25 @@ pub fn rank_chunks(query: &str, documents: &[(String, Vec<String>)], limit: usiz
         .then_with(|| a.index.cmp(&b.index)));
     ranked.truncate(limit.clamp(1, 20));
     ranked
+}
+
+/// Python bridge: accepts (document_name, chunks) pairs and returns ranked tuples.
+#[pyfunction]
+fn rank_chunks_py(
+    query: String,
+    documents: Vec<(String, Vec<String>)>,
+    limit: usize,
+) -> Vec<(f64, String, usize, String)> {
+    rank_chunks(&query, &documents, limit)
+        .into_iter()
+        .map(|item| (item.score, item.document, item.index, item.text))
+        .collect()
+}
+
+#[pymodule]
+fn _nexus_engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(rank_chunks_py, module)?)?;
+    Ok(())
 }
 
 #[cfg(test)]

@@ -6,8 +6,12 @@ description = "Optional high-performance Rust engine for NEXUS AI"
 license = "MIT"
 
 [lib]
-name = "nexus_engine"
+name = "_nexus_engine"
 path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.23", features = ["extension-module"] }
 
 [profile.release]
 lto = true

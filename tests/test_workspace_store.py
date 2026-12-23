@@ -100,6 +100,15 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertEqual(sanitized["response_style"], "Natural")
         self.assertEqual(sanitized["response_detail"], "Seimbang")
 
+    def test_custom_instructions_persist_and_are_limited(self):
+        self.store.save_preferences({"custom_instructions": "  jawab dalam bahasa Indonesia  "})
+        reopened = WorkspaceStore(path=self.store.path)
+        self.assertEqual(reopened.get_preferences()["custom_instructions"], "jawab dalam bahasa Indonesia")
+        reopened.save_preferences({"custom_instructions": "x" * 1500})
+        self.assertEqual(len(reopened.get_preferences()["custom_instructions"]), 1200)
+        reopened.save_preferences({"custom_instructions": None})
+        self.assertEqual(reopened.get_preferences()["custom_instructions"], "")
+
     def test_knowledge_documents_persist_and_can_be_managed(self):
         doc_id = self.store.save_knowledge_document(
             "panduan-proyek.md", ["NEXUS adalah workspace AI.", "Dokumen disimpan per akun."]

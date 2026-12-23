@@ -1,4 +1,6 @@
-# NEXUS AI
+# NEXUS AI 2.0
+
+NEXUS AI kini memiliki dashboard workspace, pencarian riwayat percakapan, pengelolaan judul chat, dan ringkasan aktivitas workspace. Upgrade ini tetap mempertahankan mode AI dan alur gratis berbasis OpenRouter.
 
 Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dijalankan dengan model gratis yang tersedia di katalog OpenRouter.
 
@@ -11,7 +13,8 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Backup dan restore seluruh workspace (percakapan dan memori) dalam satu berkas JSON.
 - Deteksi model gratis berdasarkan harga prompt dan completion yang dilaporkan katalog OpenRouter.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, dan JS.
-- Workspace dengan riwayat percakapan persisten lokal dan ekspor JSON.
+- Workspace dengan riwayat percakapan persisten lokal, pencarian judul/isi chat, pengubahan judul, dan ekspor JSON.
+- Dashboard workspace yang menampilkan jumlah percakapan, pesan tersimpan, dan memori.
 - API key dari Streamlit Secrets atau environment variable.
 - Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
 - Kalkulator aman untuk operasi aritmetika dan fungsi matematika umum.

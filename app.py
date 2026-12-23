@@ -450,11 +450,19 @@ def ask_ai(api_key, model, messages, temperature, api_url=None, provider=None):
             raise RuntimeError(f"API key {provider} ditolak atau tidak memiliki izin. Periksa Streamlit Secrets.")
         raise RuntimeError(f"{provider} ({response.status_code}): {detail[:350]}")
 
-    data = response.json()
-    choices = data.get("choices") or []
-    if not choices:
+    try:
+        data = response.json()
+    except (ValueError, requests.exceptions.JSONDecodeError) as exc:
+        raise RuntimeError(f"{provider} mengirim respons JSON yang tidak valid.") from exc
+    if not isinstance(data, dict):
+        raise RuntimeError(f"{provider} mengirim format respons yang tidak dikenali.")
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
         raise RuntimeError("Model tidak mengirim jawaban. Coba model lain.")
-    content = choices[0].get("message", {}).get("content", "")
+    message = choices[0].get("message")
+    if not isinstance(message, dict):
+        raise RuntimeError("Format pesan dari model tidak valid.")
+    content = message.get("content", "")
     if isinstance(content, list):
         content = "\n".join(
             str(part.get("text", part)) if isinstance(part, dict) else str(part)
@@ -462,7 +470,8 @@ def ask_ai(api_key, model, messages, temperature, api_url=None, provider=None):
         )
     if not str(content).strip():
         raise RuntimeError("Model mengirim jawaban kosong.")
-    return data.get("model", model), str(content)
+    returned_model = data.get("model")
+    return (returned_model if isinstance(returned_model, str) and returned_model else model), str(content)
 
 
 def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, available_models, task="GENERAL", requires_vision=False):

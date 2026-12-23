@@ -272,6 +272,13 @@ class WorkspaceStore(MemoryStore):
                 )"""
             )
             connection.execute(
+                """CREATE TABLE IF NOT EXISTS user_preferences (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
                 """CREATE TABLE IF NOT EXISTS knowledge_documents (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL,
@@ -427,6 +434,45 @@ class WorkspaceStore(MemoryStore):
     def clear_knowledge_documents(self):
         with self._connect() as connection:
             connection.execute("DELETE FROM knowledge_documents")
+
+    def get_preferences(self):
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT key, value FROM user_preferences"
+            ).fetchall()
+        preferences = {}
+        for row in rows:
+            try:
+                preferences[row["key"]] = json.loads(row["value"])
+            except (TypeError, ValueError):
+                continue
+        return preferences
+
+    def save_preferences(self, preferences):
+        if not isinstance(preferences, dict):
+            raise ValueError("Preferensi tidak valid.")
+        allowed = {"mode", "model_id", "temperature", "web_search_enabled"}
+        safe = {key: value for key, value in preferences.items() if key in allowed}
+        if "mode" in safe and safe["mode"] not in ("AUTO", "TEAM", "COMPARE"):
+            safe["mode"] = "AUTO"
+        if "model_id" in safe:
+            safe["model_id"] = str(safe["model_id"])[:180]
+        if "temperature" in safe:
+            try:
+                safe["temperature"] = max(0.0, min(1.5, float(safe["temperature"])))
+            except (TypeError, ValueError):
+                safe["temperature"] = 0.7
+        if "web_search_enabled" in safe:
+            safe["web_search_enabled"] = bool(safe["web_search_enabled"])
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as connection:
+            for key, value in safe.items():
+                connection.execute(
+                    """INSERT INTO user_preferences(key, value, updated_at) VALUES (?, ?, ?)
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at""",
+                    (key, json.dumps(value, ensure_ascii=False), now),
+                )
+        return True
 
     def stats(self):
         """Return compact workspace counts for the dashboard."""

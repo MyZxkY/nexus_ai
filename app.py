@@ -595,8 +595,8 @@ with st.sidebar:
                 except Exception as exc:
                     st.error(str(exc))
     with st.expander("🛡️ Privacy & Security Center", expanded=False):
-        st.success("Workspace dan memori dipisahkan per sesi browser.")
-        st.caption("Penyimpanan memakai SQLite sementara di server. Sesi baru memiliki ruang terpisah; data dapat hilang saat server melakukan restart atau deployment ulang.")
+        st.success("Workspace, riwayat chat, dan memori dipisahkan per akun NEXUS.")
+        st.caption("Data akun disimpan di SQLite pada server. Pada hosting tanpa disk persisten, data akun dapat hilang saat instance dibangun ulang atau deployment ulang; unduh backup secara berkala.")
         if st.button("Hapus seluruh data sesi ini", key="delete_session_data", use_container_width=True):
             WORKSPACE.clear()
             for saved in WORKSPACE.list_conversations(limit=100):
@@ -611,7 +611,7 @@ with st.sidebar:
             st.rerun()
 
     with st.expander("🧠 Memori jangka panjang", expanded=False):
-        st.caption("Memori hanya tersedia di sesi browser ini. Tambahkan sendiri dan hapus kapan saja.")
+        st.caption("Memori tersimpan di workspace akun ini. Tambahkan sendiri dan hapus kapan saja.")
         memory_draft = st.text_area("Simpan informasi untuk diingat", max_chars=2000, key="memory_draft")
         if st.button("Simpan memori", key="save_memory", use_container_width=True):
             try:

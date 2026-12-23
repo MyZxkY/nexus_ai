@@ -4,6 +4,7 @@ import hmac
 import os
 import re
 import sqlite3
+import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime
@@ -27,6 +28,14 @@ class AuthStore:
                     salt BLOB NOT NULL,
                     iterations INTEGER NOT NULL,
                     created_at TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS login_throttle (
+                    username_key TEXT PRIMARY KEY,
+                    failures INTEGER NOT NULL,
+                    window_started REAL NOT NULL,
+                    lockout_until REAL NOT NULL DEFAULT 0
                 )"""
             )
         try:
@@ -89,6 +98,51 @@ class AuthStore:
         except sqlite3.IntegrityError as exc:
             raise ValueError("Username sudah digunakan. Pilih username lain.") from exc
         return {"id": account_id, "username": username}
+
+    @staticmethod
+    def _login_key(username):
+        normalized = str(username).strip().lower()[:30]
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+    def login_status(self, username, now=None):
+        """Return (allowed, retry_seconds) using a DB-backed throttle across sessions."""
+        now = float(time.time() if now is None else now)
+        key = self._login_key(username)
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT lockout_until FROM login_throttle WHERE username_key = ?", (key,)
+            ).fetchone()
+        if row and row["lockout_until"] > now:
+            return False, max(1, int(row["lockout_until"] - now + 0.999))
+        return True, 0
+
+    def record_login_failure(self, username, now=None):
+        """Five failures in 15 minutes trigger a 5-minute pause."""
+        now = float(time.time() if now is None else now)
+        key = self._login_key(username)
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT failures, window_started, lockout_until FROM login_throttle WHERE username_key = ?",
+                (key,),
+            ).fetchone()
+            if not row or now - row["window_started"] >= 900 or row["lockout_until"] <= now:
+                failures, started = 1, now
+            else:
+                failures, started = int(row["failures"]) + 1, row["window_started"]
+            lockout = now + 300 if failures >= 5 else 0
+            connection.execute(
+                """INSERT INTO login_throttle(username_key, failures, window_started, lockout_until)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT(username_key) DO UPDATE SET
+                     failures=excluded.failures, window_started=excluded.window_started,
+                     lockout_until=excluded.lockout_until""",
+                (key, failures, started, lockout),
+            )
+
+    def clear_login_failures(self, username):
+        key = self._login_key(username)
+        with self._connect() as connection:
+            connection.execute("DELETE FROM login_throttle WHERE username_key = ?", (key,))
 
     def authenticate(self, username, password):
         username = str(username).strip().lower()[:30]

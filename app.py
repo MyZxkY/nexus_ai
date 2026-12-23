@@ -801,7 +801,7 @@ def build_history():
 # Sidebar controls
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
-    st.page_link("pages/1_Store_AI.py", label="Store · Token & QRIS", icon="🛍️", use_container_width=True)
+    # Streamlit automatically lists files inside the pages/ directory in its multipage navigation.
     st.caption("Akun: " + current_user["username"])
     st.caption("Akun Google" if google_user else "Akun NEXUS")
     if st.button("Keluar", key="nexus_logout", use_container_width=True):

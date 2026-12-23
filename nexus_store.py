@@ -10,6 +10,8 @@ import base64
 from urllib.parse import urlencode, urlparse
 import requests
 import streamlit as st
+import extra_streamlit_components as stx
+from datetime import datetime, timedelta
 
 
 def render_store():
@@ -30,7 +32,7 @@ def render_store():
     PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
     SECRET_KEY = secret("BANGUNWEB_TOKO_SECRET_KEY")
     TIMEOUT = 20
-
+    # Persist only the rotating refresh token in a secure browser cookie so a page refresh\n    # can restore the Store session without asking the customer to sign in again.\n    cookie_manager = stx.CookieManager(key="nexus_bw_cookie_manager")\n    refresh_cookie_name = "nexus_bw_store_refresh_v1"\n
     def response_error_text(response):
         try:
             payload = response.json()
@@ -116,6 +118,37 @@ def render_store():
         st.session_state.bw_access = data["access_token"]
         st.session_state.bw_refresh = data["refresh_token"]
         st.session_state.bw_customer = data["customer"]
+        refresh_token = str(data.get("refresh_token") or "")
+        if refresh_token:
+            cookie_manager.set(
+                refresh_cookie_name,
+                refresh_token,
+                key="nexus_bw_refresh_cookie_set",
+                expires_at=datetime.utcnow() + timedelta(days=30),
+                path="/",
+                secure=True,
+                same_site="lax",
+            )
+
+    # Streamlit creates a new session after a hard browser refresh. Restore the
+    # Store customer session from the browser-held refresh token before rendering.
+    if not st.session_state.get("bw_access"):
+        try:
+            saved_refresh = cookie_manager.get(refresh_cookie_name)
+            if saved_refresh:
+                restored = requests.post(
+                    API_URL + "/toko/v1/auth/refresh",
+                    json={"refresh_token": saved_refresh},
+                    headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"},
+                    timeout=TIMEOUT,
+                )
+                if restored.ok:
+                    save_session(restored.json())
+                elif restored.status_code in (400, 401, 403):
+                    cookie_manager.delete(refresh_cookie_name, key="nexus_bw_refresh_cookie_clear")
+        except Exception:
+            # A temporary network issue must not destroy a still-valid saved cookie.
+            pass
 
     def rupiah(value):
         return "Rp" + f"{int(value or 0):,}".replace(",", ".")

@@ -14,7 +14,7 @@ import requests
 import streamlit as st
 
 from auth_store import AuthStore
-from nexus_core import WorkspaceStore, safe_calculate
+from nexus_core import WorkspaceStore, safe_calculate, rank_knowledge_chunks
 from nexus_router import rank_free_models
 from nexus_security import validate_upload_size, validate_office_archive, validate_backup_payload, validate_backup_documents
 
@@ -622,27 +622,17 @@ def extract_upload(upload):
     raise RuntimeError("Format tidak didukung. Gunakan TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, atau JS.")
 
 def retrieve_knowledge(query, documents, max_chars=6000):
-    """Retrieve the most relevant private-session document chunks using lightweight lexical scoring."""
-    terms = {word for word in re.findall(r"[a-zA-Z0-9_]{4,}", str(query).lower())}
-    if not terms or not documents:
-        return ""
-    ranked = []
-    for document in documents:
-        for index, chunk in enumerate(document.get("chunks", [])):
-            chunk_terms = set(re.findall(r"[a-zA-Z0-9_]{4,}", chunk.lower()))
-            score = len(terms & chunk_terms)
-            if score:
-                ranked.append((score, document.get("name", "Dokumen"), index, chunk))
-    ranked.sort(key=lambda item: (item[0], -item[2]), reverse=True)
+    """Retrieve relevant private Knowledge Base chunks with BM25-style ranking."""
+    ranked = rank_knowledge_chunks(query, documents, limit=12)
     selected = []
     used = 0
-    for score, name, index, chunk in ranked[:8]:
-        block = f"[{name} · bagian {index + 1} · relevansi {score}]\n{chunk}"
+    for score, name, index, chunk in ranked:
+        block = f"[{name} · bagian {index + 1} · relevansi {score:.2f}]\\n{chunk}"
         if used + len(block) > max_chars:
             continue
         selected.append(block)
         used += len(block)
-    return "\n\n".join(selected)
+    return "\\n\\n".join(selected)
 
 
 def build_markdown_export(messages, title="Riwayat Percakapan"):

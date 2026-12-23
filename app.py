@@ -807,6 +807,11 @@ with st.sidebar:
             loaded = WORKSPACE.get_conversation(chosen_id)
             st.session_state.messages = loaded["messages"] if loaded else []
             st.rerun()
+        selected_chat = WORKSPACE.get_conversation(st.session_state.conversation_id)
+        is_pinned = bool(selected_chat and selected_chat.get("is_pinned"))
+        if st.button("★ Lepas sematan" if is_pinned else "☆ Sematkan chat", key=f"pin_chat_{st.session_state.conversation_id}", use_container_width=True):
+            WORKSPACE.toggle_conversation_pin(st.session_state.conversation_id, not is_pinned)
+            st.rerun()
         if st.button("Hapus chat ini", use_container_width=True):
             WORKSPACE.delete_conversation(st.session_state.conversation_id)
             st.session_state.conversation_id = WORKSPACE.create_conversation()

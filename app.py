@@ -1089,11 +1089,31 @@ if not st.session_state.messages:
             st.session_state.pending_prompt = suggestion
             st.rerun()
 
-for message in st.session_state.messages:
+message_feedback = WORKSPACE.get_message_feedback(st.session_state.conversation_id)
+for message_index, message in enumerate(st.session_state.messages):
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
-        if message["role"] == "assistant" and message.get("model"):
-            st.caption(f"✦ {message['model']}")
+        if message["role"] == "assistant":
+            if message.get("model"):
+                st.caption(f"✦ {message['model']}")
+            existing_rating = message_feedback.get(message_index, 0)
+            feedback_cols = st.columns([1, 1, 5])
+            if feedback_cols[0].button(
+                "👍" + (" ✓" if existing_rating == 1 else ""),
+                key=f"feedback_up_{st.session_state.conversation_id}_{message_index}",
+                help="Jawaban ini membantu",
+            ):
+                WORKSPACE.rate_message(st.session_state.conversation_id, message_index, 1)
+                st.rerun()
+            if feedback_cols[1].button(
+                "👎" + (" ✓" if existing_rating == -1 else ""),
+                key=f"feedback_down_{st.session_state.conversation_id}_{message_index}",
+                help="Jawaban ini kurang membantu",
+            ):
+                WORKSPACE.rate_message(st.session_state.conversation_id, message_index, -1)
+                st.rerun()
+            if existing_rating:
+                feedback_cols[2].caption("Terima kasih atas penilaianmu.")
 
 prompt = st.chat_input("Tulis pesan untuk NEXUS...")
 if not prompt and st.session_state.get("pending_prompt"):

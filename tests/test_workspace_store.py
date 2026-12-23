@@ -32,6 +32,18 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertTrue(self.store.delete_conversation(chat_id))
         self.assertIsNone(self.store.get_conversation(chat_id))
 
+    def test_pin_conversation_and_prioritize_in_history(self):
+        older = self.store.create_conversation("Chat lama")
+        newer = self.store.create_conversation("Chat baru")
+        self.assertFalse(self.store.get_conversation(older)["is_pinned"])
+        self.assertTrue(self.store.toggle_conversation_pin(older, True))
+        self.assertTrue(self.store.get_conversation(older)["is_pinned"])
+        self.assertEqual([item["id"] for item in self.store.list_conversations()], [older, newer])
+        self.assertEqual([item["id"] for item in self.store.search_conversations("Chat")], [older, newer])
+        self.assertFalse(self.store.toggle_conversation_pin(older, False))
+        self.assertEqual([item["id"] for item in self.store.list_conversations()], [newer, older])
+        self.assertIsNone(self.store.toggle_conversation_pin(99999, True))
+
     def test_preferences_persist_and_are_sanitized(self):
         self.store.save_preferences({
             "mode": "TEAM",

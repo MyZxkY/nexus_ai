@@ -1134,7 +1134,7 @@ if prompt:
             "Seimbang": "Berikan detail secukupnya agar mudah dipahami dan langsung dipakai.",
             "Mendalam": "Berikan analisis lebih lengkap, contoh, pertimbangan, dan langkah implementasi bila relevan.",
         }
-        task_instruction += "\\n\\nPreferensi jawaban pengguna: " + style_guides.get(st.session_state.response_style, style_guides["Natural"]) + " " + detail_guides.get(st.session_state.response_detail, detail_guides["Seimbang"])
+        task_instruction += "\n\nPreferensi jawaban pengguna: " + style_guides.get(st.session_state.response_style, style_guides["Natural"]) + " " + detail_guides.get(st.session_state.response_detail, detail_guides["Seimbang"])
         if image_payload and st.session_state.mode != "AUTO":
             raise RuntimeError("Analisis gambar saat ini tersedia di mode AUTO. Ganti mode sebelum mengirim gambar.")
         history = build_history()

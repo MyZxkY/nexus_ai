@@ -12,20 +12,25 @@ MAX_BACKUP_MEMORIES = 100
 
 
 def _native_filename_is_safe(name):
+    # Apply path-traversal checks in Python before the optional native fast path.
+    # The native extension may be older than this policy, so it must never
+    # override the cross-platform filename restrictions below.
+    if not (
+        isinstance(name, str)
+        and bool(name.strip())
+        and len(name) <= 180
+        and name.strip() not in (".", "..")
+        and "/" not in name
+        and "\\" not in name
+        and ".." not in name
+        and not any(ord(char) < 32 or ord(char) == 127 for char in name)
+    ):
+        return False
     try:
         from _nexus_engine import validate_filename_py
         return bool(validate_filename_py(name))
     except (ImportError, OSError, RuntimeError):
-        return (
-            isinstance(name, str)
-            and bool(name.strip())
-            and len(name) <= 180
-            and name.strip() not in (".", "..")
-            and "/" not in name
-            and "\\" not in name
-            and ".." not in name
-            and not any(ord(char) < 32 or ord(char) == 127 for char in name)
-        )
+        return True
 
 
 def validate_upload_size(raw, max_bytes=MAX_UPLOAD_BYTES):

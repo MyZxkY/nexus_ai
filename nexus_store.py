@@ -17,6 +17,7 @@ def render_store():
 
     API_URL = secret("BANGUNWEB_TOKO_API_URL").rstrip("/")
     PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
+    SECRET_KEY = secret("BANGUNWEB_TOKO_SECRET_KEY")
     TIMEOUT = 20
 
     def response_error_text(response):
@@ -30,7 +31,20 @@ def render_store():
     def api(path, method="GET", body=None, customer=True, headers=None):
         if not API_URL or not PUBLIC_KEY:
             raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
-        h = {"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
+        # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
+        server_auth = path in ("/auth/login", "/auth/register")
+        request_key = SECRET_KEY if server_auth else PUBLIC_KEY
+        if server_auth and not SECRET_KEY:
+            raise RuntimeError("Kunci rahasia toko belum dipasang. Tambahkan BANGUNWEB_TOKO_SECRET_KEY = \"sk_live_...\" di Streamlit Secrets.")
+        h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
+        if server_auth:
+            try:
+                client_ip = str(st.context.ip or "").strip()
+            except Exception:
+                client_ip = ""
+            if not client_ip:
+                raise RuntimeError("IP pengunjung tidak terdeteksi oleh server. Login aman belum bisa diproses dari hosting ini.")
+            h["X-Client-IP"] = client_ip
         if customer and st.session_state.get("bw_access"):
             h["Authorization"] = "Bearer " + st.session_state.bw_access
         if headers:
@@ -91,7 +105,20 @@ def render_store():
     def api(path, method="GET", body=None, customer=True, headers=None):
         if not API_URL or not PUBLIC_KEY:
             raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
-        h = {"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
+        # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
+        server_auth = path in ("/auth/login", "/auth/register")
+        request_key = SECRET_KEY if server_auth else PUBLIC_KEY
+        if server_auth and not SECRET_KEY:
+            raise RuntimeError("Kunci rahasia toko belum dipasang. Tambahkan BANGUNWEB_TOKO_SECRET_KEY = \"sk_live_...\" di Streamlit Secrets.")
+        h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
+        if server_auth:
+            try:
+                client_ip = str(st.context.ip or "").strip()
+            except Exception:
+                client_ip = ""
+            if not client_ip:
+                raise RuntimeError("IP pengunjung tidak terdeteksi oleh server. Login aman belum bisa diproses dari hosting ini.")
+            h["X-Client-IP"] = client_ip
         if customer and st.session_state.get("bw_access"):
             h["Authorization"] = "Bearer " + st.session_state.bw_access
         if headers:
@@ -130,8 +157,8 @@ def render_store():
     if not API_URL or not PUBLIC_KEY:
         st.error("Toko belum tersambung ke akun reseller BangunWeb.")
         st.markdown("Tambahkan dua nilai dari panel mitra → **Saluran → Website sendiri** ke Streamlit Secrets:")
-        st.code('BANGUNWEB_TOKO_API_URL = "https://alamat-toko-kamu"\\nBANGUNWEB_TOKO_PUBLISHABLE_KEY = "pk_live_..."')
-        st.warning("Jangan masukkan kunci sk_live_ atau BANGUNWEB_API_KEY di halaman ini. Kunci publik pk_live_ memang untuk storefront.")
+        st.code('BANGUNWEB_TOKO_API_URL = "https://alamat-toko-kamu"\\nBANGUNWEB_TOKO_PUBLISHABLE_KEY = "pk_live_..."\\nBANGUNWEB_TOKO_SECRET_KEY = "sk_live_..."')
+        st.warning("Kunci sk_live_ hanya disimpan di Streamlit Secrets sebagai BANGUNWEB_TOKO_SECRET_KEY; jangan pernah ditampilkan atau ditaruh di kode publik.")
         return
     
     try:

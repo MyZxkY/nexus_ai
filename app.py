@@ -218,7 +218,7 @@ AUTH_STORE = AuthStore()
 google_user = None
 try:
     if st.user.is_logged_in:
-        claims = st.user.to_dict()
+        claims = st.user
         subject = str(claims.get("sub") or "").strip()
         email = str(claims.get("email") or "").strip().lower()
         if not subject or not email or claims.get("email_verified") is False:
@@ -251,7 +251,7 @@ if not st.session_state.authenticated_user:
     """, unsafe_allow_html=True)
     try:
         st.button("Lanjutkan dengan Google", type="primary", use_container_width=True,
-                  on_click=st.login, args=("google",))
+                  on_click=st.login)
         st.caption("Login Google menggunakan OpenID Connect bawaan Streamlit.")
     except (AttributeError, TypeError):
         st.info("Login Google memerlukan Streamlit 1.42 atau lebih baru.")

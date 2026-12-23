@@ -226,8 +226,8 @@ with st.sidebar:
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
-        "Mode operasi", ["AUTO", "TEAM"],
-        index=0 if st.session_state.mode == "AUTO" else 1,
+        "Mode operasi", ["AUTO", "TEAM", "COMPARE"],
+        index=["AUTO", "TEAM", "COMPARE"].index(st.session_state.mode) if st.session_state.mode in ("AUTO", "TEAM", "COMPARE") else 0,
         horizontal=True,
     )
     st.session_state.mode = mode
@@ -419,7 +419,7 @@ if prompt:
                 st.markdown(answer)
                 st.caption(f"Powered by {used_model}")
 
-            else:
+            elif st.session_state.mode == "TEAM":
                 if len(models) < 2:
                     raise RuntimeError("Belum tersedia minimal dua model gratis. Gunakan AUTO atau refresh daftar model.")
 
@@ -484,6 +484,31 @@ if prompt:
                 st.markdown("### ✦ NEXUS synthesis")
                 st.markdown(answer)
                 st.caption(f"{len(results)} agent berhasil")
+
+            else:
+                if len(models) < 2:
+                    raise RuntimeError("COMPARE membutuhkan minimal dua model gratis. Refresh daftar model atau gunakan AUTO.")
+                st.caption("✦ SIDE-BY-SIDE MODEL COMPARISON")
+                comparison_results = []
+                comparison_columns = st.columns(2)
+                for index, model_item in enumerate(models[:2]):
+                    with comparison_columns[index]:
+                        st.markdown("**Model " + str(index + 1) + "**")
+                        with st.spinner(model_item["name"] + " sedang menjawab..."):
+                            model_name, model_answer = ask_ai(api_key, model_item["id"], [{"role": "system", "content": task_instruction}] + history, st.session_state.temperature)
+                        comparison_results.append((model_name, model_answer))
+                        st.markdown(model_answer)
+                        st.caption(model_name)
+                comparison_text = "\n\n".join("### " + name + "\n" + body for name, body in comparison_results)
+                with st.spinner("NEXUS membandingkan hasil..."):
+                    try:
+                        used_model, answer = ask_ai(api_key, "openrouter/free", [{"role": "user", "content": "Bandingkan jawaban dua model berikut. Jelaskan kesamaan, perbedaan, ketidakpastian, lalu berikan sintesis terbaik tanpa mengarang fakta.\n\n" + comparison_text}], st.session_state.temperature)
+                    except Exception:
+                        used_model = "Compare fallback"
+                        answer = "## Hasil perbandingan model\n\n" + comparison_text
+                st.divider()
+                st.markdown("### ✦ Kesimpulan NEXUS")
+                st.markdown(answer)
 
         st.session_state.messages.append({
             "role": "assistant", "content": answer, "model": used_model

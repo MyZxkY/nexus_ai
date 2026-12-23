@@ -533,7 +533,7 @@ class WorkspaceStore(MemoryStore):
     def save_preferences(self, preferences):
         if not isinstance(preferences, dict):
             raise ValueError("Preferensi tidak valid.")
-        allowed = {"mode", "model_id", "temperature", "web_search_enabled"}
+        allowed = {"mode", "model_id", "temperature", "web_search_enabled", "response_style", "response_detail"}
         safe = {key: value for key, value in preferences.items() if key in allowed}
         if "mode" in safe and safe["mode"] not in ("AUTO", "TEAM", "COMPARE"):
             safe["mode"] = "AUTO"
@@ -546,6 +546,10 @@ class WorkspaceStore(MemoryStore):
                 safe["temperature"] = 0.7
         if "web_search_enabled" in safe:
             safe["web_search_enabled"] = bool(safe["web_search_enabled"])
+        if "response_style" in safe and safe["response_style"] not in ("Natural", "Profesional", "Tutor", "Ringkas"):
+            safe["response_style"] = "Natural"
+        if "response_detail" in safe and safe["response_detail"] not in ("Singkat", "Seimbang", "Mendalam"):
+            safe["response_detail"] = "Seimbang"
         now = datetime.now().isoformat(timespec="seconds")
         with self._connect() as connection:
             for key, value in safe.items():

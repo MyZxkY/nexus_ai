@@ -61,12 +61,13 @@ streamlit run app.py
 Untuk lokal, buat `.streamlit/secrets.toml`:
 
 ```toml
-OPENROUTER_API_KEY = "isi_api_key_kamu"
+OPENROUTER_API_KEY = "isi_api_key_openrouter"
+BANGUNWEB_API_KEY = "bwr_live_isi_api_key_bangunweb"
 ```
 
-Atau atur environment variable `OPENROUTER_API_KEY`.
+Atur provider melalui pilihan **Provider AI** di sidebar NEXUS. OpenRouter memakai katalog model gratisnya, sedangkan BangunWeb memakai endpoint OpenAI-compatible `https://router.bangunweb.com/v1` dan menyinkronkan katalog dari `/models`. Model default BangunWeb adalah `bw-swift`; biaya/kuota mengikuti model dan saldo token akun BangunWeb.
 
-Untuk Streamlit Community Cloud, tambahkan key melalui **App settings → Secrets**. Jangan pernah memasukkan API key ke kode, commit, screenshot publik, atau file yang dibagikan. File secrets lokal sudah diabaikan oleh Git melalui `.gitignore`.
+Untuk Streamlit Community Cloud, tambahkan key yang ingin dipakai melalui **App settings → Secrets**. BangunWeb membutuhkan `BANGUNWEB_API_KEY`; OpenRouter tetap memakai `OPENROUTER_API_KEY`. Jangan pernah memasukkan API key ke kode, commit, screenshot publik, atau file yang dibagikan. File secrets lokal sudah diabaikan oleh Git melalui `.gitignore`.
 
 ## Memori dan tools
 

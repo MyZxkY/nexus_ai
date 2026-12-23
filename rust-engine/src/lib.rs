@@ -25,7 +25,7 @@ pub fn validate_filename(filename: &str) -> bool {
         && name != "."
         && name != ".."
         && !name.contains('/')
-        && !name.contains('\\\\')
+        && !name.contains('\\')
         && !name.chars().any(char::is_control)
         && !name.contains("..")
 }

@@ -36,12 +36,36 @@ MEMORY_STORE = None
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
-try:
-    BANGUNWEB_CONFIGURED = bool(
-        st.secrets.get("BANGUNWEB_API_KEY", "") or os.getenv("BANGUNWEB_API_KEY", "")
-    )
-except Exception:
-    BANGUNWEB_CONFIGURED = bool(os.getenv("BANGUNWEB_API_KEY", ""))
+def read_secret_value(secret_name):
+    """Read a secret from Streamlit or environment without exposing its value."""
+    candidates = [secret_name, secret_name.lower(), secret_name.replace("_", "")]
+    try:
+        secrets = st.secrets
+        for name in candidates:
+            value = secrets.get(name, "")
+            if value:
+                return str(value).strip()
+        # Also accept common nested TOML layouts such as [bangunweb] api_key = "...".
+        section_name = secret_name.removesuffix("_API_KEY").lower()
+        for section in (section_name, "api", "providers"):
+            try:
+                values = secrets.get(section, {})
+                if hasattr(values, "get"):
+                    for name in ("api_key", secret_name, secret_name.lower()):
+                        value = values.get(name, "")
+                        if value:
+                            return str(value).strip()
+            except Exception:
+                continue
+    except Exception:
+        pass
+    for name in candidates:
+        value = os.getenv(name, "")
+        if value:
+            return str(value).strip()
+    return ""
+
+BANGUNWEB_CONFIGURED = bool(read_secret_value("BANGUNWEB_API_KEY"))
 
 st.markdown("""
 <style>
@@ -392,15 +416,22 @@ if "conversation_id" not in st.session_state:
 
 def get_api_key(provider):
     secret_name = "BANGUNWEB_API_KEY" if provider == "BangunWeb" else "OPENROUTER_API_KEY"
-    key = ""
-    try:
-        key = st.secrets.get(secret_name, "")
-    except Exception:
-        pass
-    key = key or os.getenv(secret_name, "")
+    key = read_secret_value(secret_name)
     if not key:
-        raise RuntimeError(f"API key {provider} belum ditemukan. Tambahkan {secret_name} di Streamlit Cloud → Settings → Secrets.")
-    return key.strip()
+        try:
+            available = sorted(str(name) for name in st.secrets.keys())
+        except Exception:
+            available = []
+        hint = (
+            " Streamlit mendeteksi secret lain: " + ", ".join(available[:20]) + "."
+            if available else
+            " Streamlit tidak melaporkan secret yang tersedia untuk aplikasi ini."
+        )
+        raise RuntimeError(
+            f"API key {provider} belum terbaca. Pastikan {secret_name} berada di level utama "
+            f"Secrets aplikasi yang sedang dibuka, lalu Save dan Reboot.{hint}"
+        )
+    return key
 
 @st.cache_data(ttl=900, show_spinner=False)
 def get_free_models():

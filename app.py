@@ -342,8 +342,8 @@ with st.sidebar:
         current_chat = WORKSPACE.get_conversation(st.session_state.conversation_id)
         with st.expander("✎ Ubah judul percakapan", expanded=False):
             current_title = current_chat["title"] if current_chat else "Percakapan baru"
-            new_title = st.text_input("Judul baru", value=current_title, max_chars=100, key="rename_chat_title")
-            if st.button("Simpan judul", key="rename_chat_button", use_container_width=True):
+            new_title = st.text_input("Judul baru", value=current_title, max_chars=100, key=f"rename_chat_title_{st.session_state.conversation_id}")
+            if st.button("Simpan judul", key=f"rename_chat_button_{st.session_state.conversation_id}", use_container_width=True):
                 try:
                     WORKSPACE.rename_conversation(st.session_state.conversation_id, new_title)
                     st.success("Judul percakapan diperbarui.")

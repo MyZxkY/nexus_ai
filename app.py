@@ -44,9 +44,6 @@ _active_workspace = st.radio(
     horizontal=True,
     key="nexus_workspace_choice",
 )
-if _active_workspace == "◈ STORE · TOKEN & QRIS":
-    render_store()
-    st.stop()
 
 
 def read_secret_value(secret_name):
@@ -387,6 +384,11 @@ if not st.session_state.authenticated_user:
                         st.rerun()
                     except ValueError as exc:
                         st.error(str(exc))
+    st.stop()
+
+# Store routing happens only after NEXUS authentication, preserving Google OIDC.
+if _active_workspace == "◈ STORE · TOKEN & QRIS":
+    render_store()
     st.stop()
 
 current_user = google_user or st.session_state.authenticated_user

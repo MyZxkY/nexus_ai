@@ -62,6 +62,10 @@ class WorkspaceStoreTests(unittest.TestCase):
             self.store.rate_message(chat_id, -1, 1)
         with self.assertRaises(ValueError):
             self.store.rate_message(chat_id, 1, 0)
+        with self.assertRaises(ValueError):
+            self.store.rate_message(chat_id, 0, 1)
+        with self.assertRaises(ValueError):
+            self.store.rate_message(chat_id, 99, 1)
 
     def test_message_feedback_removed_with_conversation(self):
         chat_id = self.store.create_conversation("Delete feedback")

@@ -271,6 +271,15 @@ class WorkspaceStore(MemoryStore):
                     updated_at TEXT NOT NULL
                 )"""
             )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS knowledge_documents (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    chunks TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )"""
+            )
 
     def create_conversation(self, title="Percakapan baru"):
         with self._connect() as connection:
@@ -362,6 +371,62 @@ class WorkspaceStore(MemoryStore):
                 (pattern, pattern, max(1, min(int(limit), 100))),
             ).fetchall()
             return [dict(row) for row in rows]
+
+    def save_knowledge_document(self, name, chunks):
+        """Persist a bounded document and its retrieval chunks in this account workspace."""
+        name = " ".join(str(name).split())[:120]
+        if not name:
+            raise ValueError("Nama dokumen tidak boleh kosong.")
+        if not isinstance(chunks, list) or not chunks:
+            raise ValueError("Dokumen tidak memiliki bagian teks untuk disimpan.")
+        safe_chunks = [str(chunk)[:1200] for chunk in chunks[:80] if str(chunk).strip()]
+        if not safe_chunks:
+            raise ValueError("Dokumen tidak memiliki teks yang dapat digunakan.")
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as connection:
+            existing = connection.execute(
+                "SELECT id FROM knowledge_documents WHERE name = ? ORDER BY id DESC LIMIT 1",
+                (name,),
+            ).fetchone()
+            if existing:
+                connection.execute(
+                    "UPDATE knowledge_documents SET chunks = ?, updated_at = ? WHERE id = ?",
+                    (json.dumps(safe_chunks, ensure_ascii=False), now, existing["id"]),
+                )
+                return int(existing["id"])
+            cursor = connection.execute(
+                "INSERT INTO knowledge_documents(name, chunks, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                (name, json.dumps(safe_chunks, ensure_ascii=False), now, now),
+            )
+            return int(cursor.lastrowid)
+
+    def list_knowledge_documents(self, limit=20):
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT id, name, chunks, created_at, updated_at FROM knowledge_documents ORDER BY id DESC LIMIT ?",
+                (max(1, min(int(limit), 20)),),
+            ).fetchall()
+        documents = []
+        for row in rows:
+            item = dict(row)
+            try:
+                chunks = json.loads(item.pop("chunks"))
+            except (TypeError, ValueError):
+                chunks = []
+            item["chunks"] = chunks if isinstance(chunks, list) else []
+            documents.append(item)
+        return documents
+
+    def delete_knowledge_document(self, document_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM knowledge_documents WHERE id = ?", (int(document_id),)
+            )
+            return cursor.rowcount > 0
+
+    def clear_knowledge_documents(self):
+        with self._connect() as connection:
+            connection.execute("DELETE FROM knowledge_documents")
 
     def stats(self):
         """Return compact workspace counts for the dashboard."""

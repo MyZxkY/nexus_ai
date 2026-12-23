@@ -564,14 +564,21 @@ if not prompt and st.session_state.get("pending_prompt"):
     prompt = st.session_state.pop("pending_prompt")
 
 if prompt:
+    image_payload = None
     if uploaded:
         try:
-            file_text = extract_upload(uploaded)
-            prompt += f"\n\n[Konten lampiran: {uploaded.name}]\n{file_text}"
+            if uploaded.name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                raw_image = uploaded.getvalue()
+                if len(raw_image) > MAX_IMAGE_BYTES: raise RuntimeError("Ukuran gambar maksimal 4 MB.")
+                mime = "image/png" if uploaded.name.lower().endswith(".png") else ("image/webp" if uploaded.name.lower().endswith(".webp") else "image/jpeg")
+                image_payload = "data:" + mime + ";base64," + base64.b64encode(raw_image).decode("ascii")
+                prompt += "\n\n[Pengguna melampirkan gambar " + uploaded.name + ". Analisis gambar terlampir.]"
+            else:
+                file_text = extract_upload(uploaded)
+                prompt += "\n\n[Konten lampiran: " + uploaded.name + "]\n" + file_text
         except Exception as exc:
             st.error(f"Gagal membaca lampiran: {exc}")
             st.stop()
-
     if len(prompt) > MAX_PROMPT_CHARS:
         prompt = prompt[:MAX_PROMPT_CHARS]
         st.warning(f"Pesan terlalu panjang dan dipotong menjadi {MAX_PROMPT_CHARS:,} karakter agar permintaan tetap stabil.")
@@ -606,12 +613,18 @@ if prompt:
             if st.session_state.mode == "AUTO":
                 st.caption(f"✦ AUTO INTELLIGENCE · {task}")
                 with st.spinner("NEXUS sedang berpikir..."):
+                    request_messages = [{"role": "system", "content": task_instruction}] + history
+                    if image_payload:
+                        request_messages[-1] = {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {"type": "image_url", "image_url": {"url": image_payload}},
+                            ],
+                        }
                     used_model, answer = ask_ai_with_fallback(
-                        api_key,
-                        st.session_state.model_id,
-                        [{"role": "system", "content": task_instruction}] + history,
-                        st.session_state.temperature,
-                        models,
+                        api_key, st.session_state.model_id, request_messages,
+                        st.session_state.temperature, models,
                     )
                 st.markdown(answer)
                 st.caption(f"Powered by {used_model}")

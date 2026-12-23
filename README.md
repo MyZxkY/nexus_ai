@@ -20,6 +20,10 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
 - Kalkulator aman untuk operasi aritmetika dan fungsi matematika umum.
 - Pratinjau CSV, indikator sel kosong, statistik kolom numerik, dan grafik tren sederhana.
+- Ekstraksi teks dokumen Excel (XLSX/XLSM) dan PowerPoint (PPTX).
+- Lampiran gambar (PNG/JPG/WEBP) untuk analisis multimodal pada model vision yang kompatibel.
+- Riset web publik gratis melalui DuckDuckGo dengan tautan sumber yang dapat diperiksa.
+- Prompt Studio berisi template riset, review kode, analisis dokumen, rencana proyek, dan pembelajaran.
 - AUTO fallback ke beberapa model gratis saat model utama gagal.
 - Batas panjang prompt dan lampiran (5 MB) untuk menjaga permintaan tetap terkendali.
 

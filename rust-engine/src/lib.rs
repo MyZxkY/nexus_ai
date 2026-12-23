@@ -116,6 +116,12 @@ pub fn rank_chunks(query: &str, documents: &[(String, Vec<String>)], limit: usiz
     ranked
 }
 
+/// Validate a user-provided filename through the Rust security primitive.
+#[pyfunction]
+fn validate_filename_py(filename: String) -> bool {
+    validate_filename(&filename)
+}
+
 /// Python bridge: accepts (document_name, chunks) pairs and returns ranked tuples.
 #[pyfunction]
 fn rank_chunks_py(
@@ -132,12 +138,22 @@ fn rank_chunks_py(
 #[pymodule]
 fn _nexus_engine(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(rank_chunks_py, module)?)?;
+    module.add_function(wrap_pyfunction!(validate_filename_py, module)?)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn validates_plain_filenames_and_rejects_traversal() {
+        assert!(validate_filename("laporan-final.pdf"));
+        assert!(!validate_filename("../secret.txt"));
+        assert!(!validate_filename("folder\\\u005csecret.txt"));
+        assert!(!validate_filename(".."));
+        assert!(!validate_filename("bad\\nname.txt"));
+    }
 
     #[test]
     fn tokenizes_indonesian_and_english_text() {

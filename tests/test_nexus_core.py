@@ -46,6 +46,29 @@ class MemoryStoreTests(unittest.TestCase):
             self.assertTrue(store.delete_conversation(chat_id))
             self.assertIsNone(store.get_conversation(chat_id))
 
+    def test_search_rename_and_stats(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = WorkspaceStore(str(Path(folder) / "workspace.db"))
+            chat_id = store.create_conversation()
+            store.save_conversation(chat_id, [
+                {"role": "user", "content": "Rancang dashboard analitik"},
+                {"role": "assistant", "content": "Berikut rancangan awal."},
+            ])
+            self.assertEqual(store.search_conversations("analitik")[0]["id"], chat_id)
+            self.assertTrue(store.rename_conversation(chat_id, "Project NEXUS"))
+            self.assertEqual(store.get_conversation(chat_id)["title"], "Project NEXUS")
+            stats = store.stats()
+            self.assertEqual(stats["conversations"], 1)
+            self.assertEqual(stats["messages"], 2)
+            self.assertEqual(stats["memories"], 0)
+
+    def test_rename_rejects_empty_title(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = WorkspaceStore(str(Path(folder) / "workspace.db"))
+            chat_id = store.create_conversation()
+            with self.assertRaises(ValueError):
+                store.rename_conversation(chat_id, "   ")
+
 
 if __name__ == "__main__":
     unittest.main()

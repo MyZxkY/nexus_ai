@@ -48,6 +48,17 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertTrue(preferences["web_search_enabled"])
         self.assertNotIn("unexpected", preferences)
 
+    def test_response_preferences_are_persisted_and_sanitized(self):
+        self.store.save_preferences({"response_style": "Tutor", "response_detail": "Mendalam"})
+        reopened = WorkspaceStore(path=self.store.path)
+        preferences = reopened.get_preferences()
+        self.assertEqual(preferences["response_style"], "Tutor")
+        self.assertEqual(preferences["response_detail"], "Mendalam")
+        reopened.save_preferences({"response_style": "unknown", "response_detail": "extreme"})
+        sanitized = reopened.get_preferences()
+        self.assertEqual(sanitized["response_style"], "Natural")
+        self.assertEqual(sanitized["response_detail"], "Seimbang")
+
     def test_knowledge_documents_persist_and_can_be_managed(self):
         doc_id = self.store.save_knowledge_document(
             "panduan-proyek.md", ["NEXUS adalah workspace AI.", "Dokumen disimpan per akun."]

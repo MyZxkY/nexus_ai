@@ -184,6 +184,31 @@ def render_store():
     def rupiah(value):
         return "Rp" + f"{int(value or 0):,}".replace(",", ".")
 
+    # Store-specific premium styling; scoped classes avoid changing the AI workspace.
+    st.markdown("""
+    <style>
+    .nx-store-hero{position:relative;overflow:hidden;margin:8px 0 24px;padding:clamp(24px,4vw,40px);border:1px solid rgba(113,229,238,.25);border-radius:24px;background:radial-gradient(circle at 88% 15%,rgba(113,229,238,.17),transparent 28%),linear-gradient(125deg,#14283a,#17172c 62%,#101b29);box-shadow:0 20px 55px rgba(0,0,0,.22)}
+    .nx-store-hero:after{content:"◈";position:absolute;right:5%;top:-22px;font-size:clamp(100px,18vw,190px);color:#b9f8ff;opacity:.055;pointer-events:none}
+    .nx-store-hero small{color:#8ceaf0;font-size:10px;font-weight:800;letter-spacing:2px}
+    .nx-store-hero h1{position:relative;z-index:1;margin:15px 0 10px;font:700 clamp(32px,5vw,54px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.055em;color:#f5f9ff}
+    .nx-store-hero h1 span{background:linear-gradient(90deg,#8debf1,#b4a6ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .nx-store-hero p{position:relative;z-index:1;max-width:650px;color:#b5c5d7;font-size:13px;line-height:1.8}
+    .nx-hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+    .nx-hero-tags span{padding:7px 11px;border:1px solid rgba(113,229,238,.22);border-radius:999px;background:rgba(7,20,32,.4);color:#c6edf2;font-size:9px;font-weight:750;letter-spacing:.8px}
+    .nx-section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 13px;padding-bottom:12px;border-bottom:1px solid rgba(142,169,202,.15)}
+    .nx-section-head h2{margin:0!important;color:#f2f7ff;font:650 21px 'Space Grotesk',sans-serif}
+    .nx-section-head p{margin:5px 0 0;color:#9eafc4;font-size:12px}
+    .nx-package{position:relative;min-height:190px;margin:4px 0 10px;padding:20px;border:1px solid rgba(139,165,197,.2);border-radius:18px;background:linear-gradient(155deg,rgba(22,34,51,.98),rgba(12,20,32,.98));box-shadow:0 12px 30px rgba(0,0,0,.16);transition:transform .18s ease,border-color .18s ease}
+    .nx-package:hover{transform:translateY(-3px);border-color:rgba(113,229,238,.55)}
+    .nx-package-name{color:#b6c7db;font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase}
+    .nx-package-value{margin:13px 0 5px;color:#f4f8ff;font:700 clamp(25px,3vw,34px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-1px}
+    .nx-package-tokens{color:#8fe5ec;font-size:12px;font-weight:650}
+    .nx-package-price{margin-top:15px;padding-top:12px;border-top:1px solid rgba(142,169,202,.14);color:#e9f1fc;font-size:17px;font-weight:750}
+    @media(max-width:700px){.nx-store-hero{margin:4px 0 18px;padding:23px 18px;border-radius:19px}.nx-store-hero h1{font-size:34px}.nx-store-hero p{font-size:12px}.nx-package{min-height:0;padding:17px}.nx-section-head h2{font-size:18px}}
+    @media(prefers-reduced-motion:reduce){.nx-package{transition:none}.nx-package:hover{transform:none}}
+    </style>
+    """, unsafe_allow_html=True)
+
     st.markdown('<div class="nx-store-hero"><small>✦ NEXUS AI · OFFICIAL STORE</small><h1>Power up your <span>AI workspace.</span></h1><p>Isi saldo AI dengan mudah, bayar aman lewat QRIS, lalu lanjut ngobrol dengan model pilihanmu. Semua transaksi dan saldo tersinkron dari toko BangunWeb.</p><div class="nx-hero-tags"><span>✦ AI MODELS</span><span>◈ QRIS PAYMENT</span><span>⌁ LIVE BALANCE</span></div></div>', unsafe_allow_html=True)
     
     if not API_URL or not PUBLIC_KEY:

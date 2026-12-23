@@ -22,7 +22,7 @@ def _native_filename_is_safe(name):
             and len(name) <= 180
             and name.strip() not in (".", "..")
             and "/" not in name
-            and "\\\\" not in name
+            and "\\" not in name
             and ".." not in name
             and not any(ord(char) < 32 or ord(char) == 127 for char in name)
         )

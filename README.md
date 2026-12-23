@@ -80,7 +80,7 @@ Aplikasi dan workflow pemeriksaan ini tidak memerlukan biaya berlangganan tambah
 
 ## Knowledge Base
 
-Knowledge Base menerima beberapa dokumen teks, PDF, DOCX, XLSX/XLSM, dan PPTX. Konten dibagi menjadi potongan teks dan bagian yang paling relevan dipilih dengan pencocokan kata kunci lokal. Fitur ini tidak memakai embedding atau database vektor, sehingga tetap gratis dan berjalan di sesi browser yang sama.
+Knowledge Base menerima beberapa dokumen teks, PDF, DOCX, XLSX/XLSM, dan PPTX. Konten dibagi menjadi potongan teks dan bagian yang paling relevan dipilih dengan pencocokan kata kunci lokal. Metadata dan potongan teks disimpan pada SQLite workspace masing-masing akun, sehingga dapat dimuat kembali setelah refresh atau sesi baru selama file database tetap tersedia. Fitur ini tidak memakai embedding atau database vektor, sehingga tetap gratis. Pada Streamlit Community Cloud, filesystem lokal dapat direset saat deployment/instance dibangun ulang; gunakan backup workspace atau disk/database persisten untuk penyimpanan jangka panjang.
 
 ## Privasi dan batasan sesi
 

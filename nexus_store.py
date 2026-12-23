@@ -32,7 +32,10 @@ def render_store():
     PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
     SECRET_KEY = secret("BANGUNWEB_TOKO_SECRET_KEY")
     TIMEOUT = 20
-    # Persist only the rotating refresh token in a secure browser cookie so a page refresh\n    # can restore the Store session without asking the customer to sign in again.\n    cookie_manager = stx.CookieManager(key="nexus_bw_cookie_manager")\n    refresh_cookie_name = "nexus_bw_store_refresh_v1"\n
+    # Persist only the rotating refresh token in a secure browser cookie.
+    cookie_manager = stx.CookieManager(key="nexus_bw_cookie_manager")
+    refresh_cookie_name = "nexus_bw_store_refresh_v1"
+
     def response_error_text(response):
         try:
             payload = response.json()
@@ -45,7 +48,11 @@ def render_store():
         if not API_URL or not PUBLIC_KEY:
             raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
         # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
-        # Customer endpoints are documented as publishable-key + customer bearer token.\n        # Secret keys are reserved for explicitly server-only auth operations.\n        server_auth = path in ("/auth/login", "/auth/register")\n        request_key = SECRET_KEY if server_auth else PUBLIC_KEY\n        if server_auth and not SECRET_KEY:
+        # Customer endpoints use publishable key + customer bearer token.
+        # Secret keys are reserved for explicitly server-only auth operations.
+        server_auth = path in ("/auth/login", "/auth/register")
+        request_key = SECRET_KEY if server_auth else PUBLIC_KEY
+        if server_auth and not SECRET_KEY:
             raise RuntimeError("Kunci rahasia toko belum terbaca. Pastikan BANGUNWEB_TOKO_SECRET_KEY berisi sk_live_ dari panel mitra, di level utama Streamlit Secrets, lalu Save dan Reboot.")
         if server_auth and not SECRET_KEY.startswith("sk_live_"):
             raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY harus berupa kunci rahasia sk_live_ dari toko yang sama. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")

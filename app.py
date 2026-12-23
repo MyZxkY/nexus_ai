@@ -14,6 +14,7 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELS_URL = "https://openrouter.ai/api/v1/models"
 REQUEST_TIMEOUT = 90
 MAX_FILE_CHARS = 25000
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
 WORKSPACE = WorkspaceStore()
@@ -197,6 +198,8 @@ def detect_task(prompt):
 
 def extract_upload(upload):
     raw = upload.getvalue()
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise RuntimeError("Ukuran lampiran maksimal 5 MB agar aplikasi tetap stabil.")
     name = upload.name.lower()
     if name.endswith((".txt", ".md", ".csv", ".json", ".py", ".html", ".css", ".js")):
         return raw.decode("utf-8", errors="replace")[:MAX_FILE_CHARS]
@@ -223,8 +226,8 @@ with st.sidebar:
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
-        "Mode operasi", ["AUTO", "TEAM"],
-        index=0 if st.session_state.mode == "AUTO" else 1,
+        "Mode operasi", ["AUTO", "TEAM", "COMPARE"],
+        index=["AUTO", "TEAM", "COMPARE"].index(st.session_state.mode) if st.session_state.mode in ("AUTO", "TEAM", "COMPARE") else 0,
         horizontal=True,
     )
     st.session_state.mode = mode

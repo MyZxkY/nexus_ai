@@ -679,3 +679,15 @@ if st.session_state.messages:
         file_name="nexus-chat.json",
         mime="application/json",
     )
+    markdown_export = "\n\n".join(
+        ("## Kamu" if item["role"] == "user" else "## NEXUS AI")
+        + "\n\n" + str(item["content"])
+        + (("\n\n_Model: " + str(item["model"]) + "_") if item.get("model") else "")
+        for item in st.session_state.messages
+    )
+    st.download_button(
+        "↓ Ekspor percakapan (.md)",
+        data="# NEXUS AI · Riwayat Percakapan\n\n" + markdown_export,
+        file_name="nexus-chat.md",
+        mime="text/markdown",
+    )

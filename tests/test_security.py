@@ -11,6 +11,12 @@ from nexus_security import (
 
 
 class UploadSecurityTests(unittest.TestCase):
+    def test_upload_rejects_non_bytes(self):
+        for value in ("text", None, 123, {}):
+            with self.subTest(value=type(value).__name__):
+                with self.assertRaises(ValueError):
+                    validate_upload_size(value)
+
     def test_upload_size_limit(self):
         self.assertEqual(validate_upload_size(b"small"), b"small")
         with self.assertRaises(ValueError):

@@ -213,9 +213,28 @@ for key, value in {
     if key not in st.session_state:
         st.session_state[key] = value
 
-# Account authentication gate. Passwords are never stored in Streamlit session state.
+# Authentication: Google OIDC sessions survive page refreshes; local accounts remain as fallback.
 AUTH_STORE = AuthStore()
-if "authenticated_user" not in st.session_state:
+google_user = None
+try:
+    if st.user.is_logged_in:
+        claims = st.user.to_dict()
+        subject = str(claims.get("sub") or "").strip()
+        email = str(claims.get("email") or "").strip().lower()
+        if not subject or not email or claims.get("email_verified") is False:
+            st.error("Akun Google tidak memberikan email terverifikasi. Coba akun Google lain.")
+            st.stop()
+        google_user = AUTH_STORE.get_or_create_google_user(
+            subject=subject, email=email,
+            display_name=str(claims.get("name") or email.split("@")[0]),
+        )
+except (AttributeError, RuntimeError):
+    # Streamlit versions without OIDC support can still use local account login.
+    google_user = None
+
+if google_user:
+    st.session_state.authenticated_user = google_user
+elif "authenticated_user" not in st.session_state:
     st.session_state.authenticated_user = None
 if "login_failures" not in st.session_state:
     st.session_state.login_failures = 0
@@ -225,51 +244,66 @@ if not st.session_state.authenticated_user:
     <div class="nx-hero">
       <div class="nx-mark">✦</div>
       <h1>NEXUS AI</h1>
-      <p>Masuk atau buat akun untuk menyimpan percakapan dan memori dalam workspace pribadi.</p>
+      <p>Satu akun Google untuk masuk cepat dan menjaga sesi tetap aktif saat halaman dimuat ulang.</p>
+      <span class="nx-chip">GOOGLE SIGN-IN</span>
       <span class="nx-chip">PRIVATE WORKSPACE</span>
-      <span class="nx-chip">FREE ACCOUNT</span>
     </div>
     """, unsafe_allow_html=True)
-    login_tab, register_tab = st.tabs(["Masuk", "Buat akun"])
-    with login_tab:
-        with st.form("nexus_login_form"):
-            login_username = st.text_input("Username", max_chars=30, key="login_username")
-            login_password = st.text_input("Password", type="password", max_chars=128, key="login_password")
-            login_submit = st.form_submit_button("Masuk ke NEXUS", use_container_width=True)
-        if login_submit:
-            if st.session_state.login_failures >= 8:
-                st.error("Terlalu banyak percobaan pada sesi ini. Muat ulang halaman sebelum mencoba lagi.")
-            else:
-                user = AUTH_STORE.authenticate(login_username, login_password)
-                if user:
-                    st.session_state.authenticated_user = user
-                    st.session_state.login_failures = 0
-                    st.rerun()
+    try:
+        st.button("Lanjutkan dengan Google", type="primary", use_container_width=True,
+                  on_click=st.login, args=("google",))
+        st.caption("Login Google menggunakan OpenID Connect bawaan Streamlit.")
+    except (AttributeError, TypeError):
+        st.info("Login Google memerlukan Streamlit 1.42 atau lebih baru.")
+    st.divider()
+    with st.expander("Masuk / daftar dengan username (opsi cadangan)"):
+        login_tab, register_tab = st.tabs(["Masuk", "Buat akun"])
+        with login_tab:
+            with st.form("nexus_login_form"):
+                login_username = st.text_input("Username", max_chars=30, key="login_username")
+                login_password = st.text_input("Password", type="password", max_chars=128, key="login_password")
+                login_submit = st.form_submit_button("Masuk ke NEXUS", use_container_width=True)
+            if login_submit:
+                if st.session_state.login_failures >= 8:
+                    st.error("Terlalu banyak percobaan. Coba lagi nanti.")
                 else:
-                    st.session_state.login_failures += 1
-                    st.error("Username atau password salah.")
-    with register_tab:
-        with st.form("nexus_register_form"):
-            register_username = st.text_input("Buat username", max_chars=30, key="register_username")
-            register_password = st.text_input("Buat password", type="password", max_chars=128, key="register_password")
-            register_confirm = st.text_input("Ulangi password", type="password", max_chars=128, key="register_confirm")
-            register_submit = st.form_submit_button("Daftar akun gratis", use_container_width=True)
-        if register_submit:
-            if register_password != register_confirm:
-                st.error("Konfirmasi password tidak cocok.")
-            else:
-                try:
-                    user = AUTH_STORE.register(register_username, register_password)
-                    st.session_state.authenticated_user = user
-                    st.success("Akun berhasil dibuat. Selamat datang di NEXUS AI!")
-                    st.rerun()
-                except ValueError as exc:
-                    st.error(str(exc))
-    st.caption("Password minimal 10 karakter. Username 3–30 karakter: huruf, angka, titik, _ atau -.")
-    st.warning("Buat akun dengan password unik. Sistem ini belum memiliki verifikasi email atau pemulihan password.")
+                    user = AUTH_STORE.authenticate(login_username, login_password)
+                    if user:
+                        st.session_state.authenticated_user = user
+                        st.session_state.login_failures = 0
+                        st.rerun()
+                    else:
+                        st.session_state.login_failures += 1
+                        st.error("Username atau password salah.")
+        with register_tab:
+            with st.form("nexus_register_form"):
+                register_username = st.text_input("Buat username", max_chars=30, key="register_username")
+                register_password = st.text_input("Buat password", type="password", max_chars=128, key="register_password")
+                register_confirm = st.text_input("Ulangi password", type="password", max_chars=128, key="register_confirm")
+                register_submit = st.form_submit_button("Daftar akun gratis", use_container_width=True)
+            if register_submit:
+                if register_password != register_confirm:
+                    st.error("Konfirmasi password tidak cocok.")
+                else:
+                    try:
+                        user = AUTH_STORE.register(register_username, register_password)
+                        st.session_state.authenticated_user = user
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
     st.stop()
 
-current_user = st.session_state.authenticated_user
+current_user = google_user or st.session_state.authenticated_user
+if google_user:
+    with st.sidebar:
+        st.caption("Google: " + str(st.user.get("email", current_user.get("username", ""))))
+        if st.button("Keluar", use_container_width=True):
+            st.logout()
+else:
+    with st.sidebar:
+        if st.button("Keluar", use_container_width=True):
+            st.session_state.authenticated_user = None
+            st.rerun()
 WORKSPACE = WorkspaceStore(path=AUTH_STORE.workspace_path(current_user["id"]))
 MEMORY_STORE = WORKSPACE
 if st.session_state.get("workspace_account_id") != current_user["id"]:

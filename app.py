@@ -36,6 +36,13 @@ MEMORY_STORE = None
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
+try:
+    BANGUNWEB_CONFIGURED = bool(
+        st.secrets.get("BANGUNWEB_API_KEY", "") or os.getenv("BANGUNWEB_API_KEY", "")
+    )
+except Exception:
+    BANGUNWEB_CONFIGURED = bool(os.getenv("BANGUNWEB_API_KEY", ""))
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
@@ -237,7 +244,7 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
-    "ai_provider": "OpenRouter",
+    "ai_provider": "BangunWeb" if BANGUNWEB_CONFIGURED else "OpenRouter",
     "web_search_enabled": False,
     "response_style": "Natural",
     "response_detail": "Seimbang",

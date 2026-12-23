@@ -11,6 +11,14 @@ MAX_BACKUP_MESSAGES = 100
 MAX_BACKUP_MEMORIES = 100
 
 
+def _native_filename_is_safe(name):
+    try:
+        from _nexus_engine import validate_filename_py
+        return bool(validate_filename_py(name))
+    except (ImportError, OSError, RuntimeError):
+        return True
+
+
 def validate_upload_size(raw, max_bytes=MAX_UPLOAD_BYTES):
     if not isinstance(raw, (bytes, bytearray)):
         raise ValueError("Data upload tidak valid.")
@@ -53,7 +61,8 @@ def validate_backup_documents(documents):
             raise ValueError("Format dokumen Knowledge Base tidak valid.")
         name = document.get("name", "")
         chunks = document.get("chunks", [])
-        if not isinstance(name, str) or not name.strip() or len(name) > 120:
+        if (not isinstance(name, str) or not name.strip() or len(name) > 120
+                or not _native_filename_is_safe(name)):
             raise ValueError("Nama dokumen backup tidak valid.")
         if not isinstance(chunks, list) or not chunks or len(chunks) > 80:
             raise ValueError("Bagian dokumen backup tidak valid.")

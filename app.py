@@ -67,6 +67,12 @@ h2{font-size:1.35rem!important}
 [data-testid="stExpander"]{border:1px solid #26384b!important;border-radius:14px!important;background:#101824!important}
 [data-testid="stFileUploader"]{border:1px dashed #3c6078;border-radius:14px;background:#101b28}
 [data-testid="stDataFrame"]{border:1px solid #304256;border-radius:12px;overflow:hidden}
+[data-testid="stMetric"]{background:linear-gradient(145deg,#121e2c,#0e151f);border:1px solid #27394d;border-radius:15px;padding:13px 15px}
+[data-testid="stMetricLabel"]{color:#9eb1c5!important;font-size:11px;letter-spacing:.5px}
+[data-testid="stMetricValue"]{color:#dff9ff!important;font-family:'Space Grotesk',sans-serif}
+[data-testid="stMetricDelta"]{font-size:10px}
+[data-testid="stTextInput"] input{color:#edf7ff!important}
+.stAlert{border-radius:13px}
 hr{border-color:#26384a!important}
 @media(max-width:700px){.block-container{padding:.75rem .8rem 4rem}.nx-top{margin-bottom:17px}.nx-hero{padding:23px 18px 21px;border-radius:19px;margin-bottom:12px}.nx-hero h1{font-size:36px;line-height:1.08}.nx-hero p{font-size:13px}.nx-hero:after{font-size:110px;right:2%;top:12%}.nx-overview{grid-template-columns:1fr;gap:9px;margin-bottom:20px}.nx-overview-card{min-height:auto;padding:13px 15px}.nx-overview-icon{display:inline-block;margin-right:8px}.nx-overview-card b{display:inline-block;margin:0 0 4px}.nx-overview-card span{padding-left:29px}.nx-status{font-size:8px;letter-spacing:.7px;padding:7px 9px}[data-testid="stChatMessage"]{padding:13px;border-radius:14px}}
 </style>
@@ -299,6 +305,14 @@ with st.sidebar:
     )
     chat_search = st.text_input("⌕ Cari riwayat chat", placeholder="Cari judul atau isi percakapan…", key="history_search")
     conversations = WORKSPACE.search_conversations(chat_search, limit=40) if chat_search else WORKSPACE.list_conversations(limit=40)
+    if chat_search:
+        current_record = WORKSPACE.get_conversation(st.session_state.conversation_id)
+        if current_record and not any(item["id"] == current_record["id"] for item in conversations):
+            conversations = [{
+                "id": current_record["id"],
+                "title": current_record["title"],
+                "updated_at": current_record["updated_at"],
+            }] + conversations
     conversation_map = {item["id"]: item["title"] for item in conversations}
     if st.button("＋ Chat baru", use_container_width=True):
         st.session_state.conversation_id = WORKSPACE.create_conversation()

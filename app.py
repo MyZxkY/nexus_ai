@@ -304,6 +304,46 @@ with st.sidebar:
         else:
             st.caption("Belum ada memori tersimpan.")
 
+    with st.expander("💾 Backup & restore", expanded=False):
+        backup_conversations = []
+        for saved_item in WORKSPACE.list_conversations(limit=100):
+            full_item = WORKSPACE.get_conversation(saved_item["id"])
+            if full_item:
+                backup_conversations.append(full_item)
+        backup_payload = {
+            "format": "nexus-workspace-v1",
+            "exported_at": datetime.now().isoformat(timespec="seconds"),
+            "conversations": backup_conversations,
+            "memories": MEMORY_STORE.list(limit=100),
+        }
+        st.download_button(
+            "Unduh backup seluruh workspace",
+            data=json.dumps(backup_payload, ensure_ascii=False, indent=2),
+            file_name="nexus-workspace-backup.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+        restore_file = st.file_uploader("Pulihkan backup NEXUS (.json)", type=["json"], key="nexus_restore")
+        if restore_file and st.button("Pulihkan data backup", key="restore_workspace", use_container_width=True):
+            try:
+                restore_data = json.loads(restore_file.getvalue().decode("utf-8"))
+                if restore_data.get("format") != "nexus-workspace-v1":
+                    raise ValueError("Format backup tidak dikenali.")
+                restored_chats = 0
+                for saved_chat in restore_data.get("conversations", [])[:100]:
+                    chat_id = WORKSPACE.create_conversation(str(saved_chat.get("title", "Chat hasil restore"))[:100])
+                    WORKSPACE.save_conversation(chat_id, saved_chat.get("messages", [])[:100])
+                    restored_chats += 1
+                restored_memories = 0
+                for saved_memory in restore_data.get("memories", [])[:100]:
+                    if isinstance(saved_memory, dict) and saved_memory.get("content"):
+                        MEMORY_STORE.add(str(saved_memory["content"])[:2000])
+                        restored_memories += 1
+                st.success(f"Berhasil memulihkan {restored_chats} chat dan {restored_memories} memori.")
+                st.rerun()
+            except Exception as exc:
+                st.error("Backup gagal dipulihkan: " + str(exc)[:250])
+
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 

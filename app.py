@@ -303,22 +303,19 @@ if not st.session_state.authenticated_user:
     st.stop()
 
 current_user = google_user or st.session_state.authenticated_user
-if google_user:
-    with st.sidebar:
-        st.caption("Google: " + str(st.user.get("email", current_user.get("username", ""))))
-        if st.button("Keluar", use_container_width=True):
-            st.logout()
-else:
-    with st.sidebar:
-        if st.button("Keluar", use_container_width=True):
-            st.session_state.authenticated_user = None
-            st.rerun()
 WORKSPACE = WorkspaceStore(path=AUTH_STORE.workspace_path(current_user["id"]))
 MEMORY_STORE = WORKSPACE
 if st.session_state.get("workspace_account_id") != current_user["id"]:
     st.session_state.workspace_account_id = current_user["id"]
-    st.session_state.conversation_id = WORKSPACE.create_conversation()
-    st.session_state.messages = []
+    # Resume the most recently updated chat after a browser refresh/new session.
+    recent_chats = WORKSPACE.list_conversations(limit=1)
+    if recent_chats:
+        st.session_state.conversation_id = recent_chats[0]["id"]
+        recent_chat = WORKSPACE.get_conversation(recent_chats[0]["id"])
+        st.session_state.messages = recent_chat["messages"] if recent_chat else []
+    else:
+        st.session_state.conversation_id = WORKSPACE.create_conversation()
+        st.session_state.messages = []
     st.session_state.knowledge_documents = []
     st.session_state.model_attempts = 0
     st.session_state.model_fallbacks = 0
@@ -665,7 +662,10 @@ def build_history():
 with st.sidebar:
     st.markdown("## ✦ NEXUS")
     st.caption("Akun: " + current_user["username"])
+    st.caption("Akun Google" if google_user else "Akun NEXUS")
     if st.button("Keluar", key="nexus_logout", use_container_width=True):
+        if google_user:
+            st.logout()
         st.session_state.authenticated_user = None
         for key in ("workspace_account_id", "conversation_id", "messages", "knowledge_documents", "workspace_conversation"):
             st.session_state.pop(key, None)
@@ -755,7 +755,7 @@ with st.sidebar:
                     st.error(str(exc))
     with st.expander("🛡️ Privacy & Security Center", expanded=False):
         st.success("Workspace, riwayat chat, dan memori dipisahkan per akun NEXUS.")
-        st.caption("Data akun disimpan di SQLite pada server. Pada hosting tanpa disk persisten, data akun dapat hilang saat instance dibangun ulang atau deployment ulang; unduh backup secara berkala.")
+        st.caption("Chat dan memori otomatis disimpan ke workspace akun ini. Saat ini penyimpanan masih SQLite lokal di server; pada Streamlit Cloud, data dapat hilang saat instance dibangun ulang. Gunakan Backup & restore sampai database cloud dikonfigurasi.")
         if st.button("Hapus seluruh data sesi ini", key="delete_session_data", use_container_width=True):
             WORKSPACE.clear()
             for saved in WORKSPACE.list_conversations(limit=100):
@@ -836,24 +836,18 @@ with st.sidebar:
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 
-# Header
+# Header — compact workspace-first layout
 st.markdown("""
 <div class="nx-top">
   <div class="nx-logo">NEXUS<span>.</span></div>
-  <div class="nx-status">● READY TO THINK</div>
+  <div class="nx-status">● AI WORKSPACE</div>
 </div>
-<div class="nx-hero">
-  <div class="nx-mark">✦</div>
-  <h1>Think beyond limits.</h1>
-  <p>Satu ruang kerja untuk bertanya, membangun ide, menganalisis, dan menyelesaikan pekerjaan bersama AI.</p>
-  <span class="nx-chip">SMART ROUTING</span>
-  <span class="nx-chip">MULTI-AGENT</span>
-  <span class="nx-chip">FREE-FIRST</span>
-</div>
-<div class="nx-overview">
-  <div class="nx-overview-card"><div class="nx-overview-icon">⌘</div><b>SMART WORKSPACE</b><span>Kelola percakapan, memori, dan file dari satu ruang kerja.</span></div>
-  <div class="nx-overview-card"><div class="nx-overview-icon">◈</div><b>AI MULTI-MODE</b><span>Gunakan AUTO, TEAM, atau COMPARE sesuai kebutuhan.</span></div>
-  <div class="nx-overview-card"><div class="nx-overview-icon">↗</div><b>FREE-FIRST ENGINE</b><span>Prioritaskan model gratis dengan opsi cadangan otomatis.</span></div>
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 22px">
+  <div>
+    <div style="font-size:clamp(25px,4vw,34px);font-weight:750;letter-spacing:-1.5px;color:#f3f6fc">Your workspace.</div>
+    <div style="font-size:13px;color:#9aa9bd;margin-top:5px">Tanya, analisis, dan bangun sesuatu bersama NEXUS AI.</div>
+  </div>
+  <div style="font-size:11px;color:#91e7eb;border:1px solid #28505d;background:#10232d;padding:8px 12px;border-radius:999px">FREE-FIRST · SMART ROUTING</div>
 </div>
 """, unsafe_allow_html=True)
 

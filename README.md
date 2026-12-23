@@ -16,7 +16,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. AUTO memberi peringkat kandidat fallback berdasarkan jenis tugas (coding, analisis, kreatif, umum) dan metadata kemampuan model, termasuk dukungan gambar. Katalog di-cache 15 menit dan dapat diperbarui manual.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
 - Login Google melalui OpenID Connect bawaan Streamlit dengan cookie identitas hingga 30 hari; login username/password tetap tersedia sebagai opsi cadangan.
-- Workspace SQLite terpisah per akun, sehingga riwayat dan memori tidak bercampur antar-akun.
+- Workspace SQLite terpisah per akun, sehingga riwayat dan memori tidak bercampur antar-akun. Saat pengguna membuka sesi browser baru setelah login, NEXUS otomatis memulihkan percakapan terakhir akun tersebut.
 - Pencarian riwayat, pengubahan judul, dan ekspor JSON.
 - Privacy & Security Center untuk menghapus seluruh data sesi aktif.
 - Knowledge Base multi-dokumen dengan retrieval lokal berbasis relevansi kata kunci; konteks dokumen disisipkan ke jawaban tanpa layanan embedding berbayar.

@@ -2,6 +2,11 @@
 import os
 import ipaddress
 import uuid
+import hmac
+import time
+import hashlib
+import base64
+from urllib.parse import urlencode
 import requests
 import streamlit as st
 
@@ -129,11 +134,61 @@ def render_store():
     
     store_name = store.get("name") or "NEXUS Store"
     st.caption("Terhubung ke toko: **" + store_name + "**")
+    # OAuth state is self-contained and authenticated by the server-only store
+    # secret, so the callback survives Streamlit's new session after redirect.
+    # PKCE verifier is deterministically derived and never placed in the URL.
+    callback_code = str(st.query_params.get("code", "") or "")
+    callback_state = str(st.query_params.get("state", "") or "")
+    callback_error = str(st.query_params.get("error", "") or "")
+
+    def oauth_verifier(state):
+        raw = base64.urlsafe_b64decode(state + "=" * (-len(state) % 4))
+        if len(raw) != 32:
+            raise RuntimeError("State login Google tidak valid.")
+        issued_at = int.from_bytes(raw[:8], "big")
+        if issued_at > int(time.time()) + 30 or int(time.time()) - issued_at > 600:
+            raise RuntimeError("Sesi login Google kedaluwarsa. Silakan coba lagi.")
+        digest = hmac.new(SECRET_KEY.encode("utf-8"), b"NEXUS-BW-PKCE:" + state.encode("ascii"), hashlib.sha256).digest()
+        return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+    if callback_code or callback_state or callback_error:
+        try:
+            if callback_error:
+                raise RuntimeError("Masuk Google gagal: " + callback_error.replace("_", " "))
+            if not callback_code or not callback_state or not SECRET_KEY or not SECRET_KEY.startswith("sk_live_"):
+                raise RuntimeError("Callback login Google tidak lengkap atau kunci rahasia toko belum tersedia.")
+            verifier = oauth_verifier(callback_state)
+            save_session(api("/auth/exchange", "POST", {"code": callback_code, "code_verifier": verifier}, customer=False))
+            st.query_params.clear()
+            st.rerun()
+        except Exception as exc:
+            st.query_params.clear()
+            st.error(str(exc))
+
     customer = st.session_state.get("bw_customer")
     
     if not customer:
         login_tab, register_tab = st.tabs(["Masuk", "Daftar"])
         with login_tab:
+            if bool((store.get("features") or {}).get("google_login")):
+                if not SECRET_KEY or not SECRET_KEY.startswith("sk_live_"):
+                    st.error("Login Google membutuhkan BANGUNWEB_TOKO_SECRET_KEY yang valid di Streamlit Secrets.")
+                else:
+                    issued = int(time.time()).to_bytes(8, "big") + secrets.token_bytes(24)
+                    oauth_state = base64.urlsafe_b64encode(issued).decode("ascii").rstrip("=")
+                    verifier = oauth_verifier(oauth_state)
+                    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).decode("ascii").rstrip("=")
+                    return_to = secret("BANGUNWEB_TOKO_GOOGLE_RETURN_URL", "https://nexus-aifree.streamlit.app/")
+                    google_params = urlencode({
+                        "key": PUBLIC_KEY,
+                        "return_to": return_to,
+                        "code_challenge": challenge,
+                        "code_challenge_method": "S256",
+                        "state": oauth_state,
+                    })
+                    st.link_button("Masuk dengan Google", API_URL + "/toko/v1/auth/google?" + google_params, type="primary", use_container_width=True)
+                    st.caption("Login Google resmi BangunWeb · PKCE S256")
+                    st.divider()
             with st.form("bw_store_login"):
                 email = st.text_input("Email", key="bw_login_email")
                 password = st.text_input("Password", type="password", key="bw_login_password")

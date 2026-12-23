@@ -210,6 +210,7 @@ for key, value in {
     "mode": "AUTO",
     "temperature": 0.7,
     "model_id": "openrouter/free",
+    "web_search_enabled": False,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
@@ -328,6 +329,10 @@ if st.session_state.get("workspace_account_id") != current_user["id"]:
         st.session_state.conversation_id = WORKSPACE.create_conversation()
         st.session_state.messages = []
     st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
+    saved_preferences = WORKSPACE.get_preferences()
+    for preference_key in ("mode", "model_id", "temperature", "web_search_enabled"):
+        if preference_key in saved_preferences:
+            st.session_state[preference_key] = saved_preferences[preference_key]
     st.session_state.model_attempts = 0
     st.session_state.model_fallbacks = 0
     st.session_state.model_successes = 0
@@ -711,7 +716,7 @@ with st.sidebar:
         horizontal=True,
     )
     st.session_state.mode = mode
-    web_search_enabled = st.checkbox("Riset web + sumber", value=False, help="Cari referensi web publik gratis; verifikasi hasil sebelum digunakan.")
+    web_search_enabled = st.checkbox("Riset web + sumber", key="web_search_enabled", help="Cari referensi web publik gratis; verifikasi hasil sebelum digunakan.")
 
     options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
     ids = [item["id"] for item in options]
@@ -736,6 +741,12 @@ with st.sidebar:
     st.session_state.temperature = st.slider(
         "Kreativitas", 0.0, 1.5, float(st.session_state.temperature), 0.1
     )
+    WORKSPACE.save_preferences({
+        "mode": st.session_state.mode,
+        "model_id": st.session_state.model_id,
+        "temperature": st.session_state.temperature,
+        "web_search_enabled": st.session_state.web_search_enabled,
+    })
     chat_search = st.text_input("⌕ Cari riwayat chat", placeholder="Cari judul atau isi percakapan…", key="history_search")
     conversations = WORKSPACE.search_conversations(chat_search, limit=40) if chat_search else WORKSPACE.list_conversations(limit=40)
     if chat_search:

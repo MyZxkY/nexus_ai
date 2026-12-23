@@ -369,6 +369,13 @@ class WorkspaceStore(MemoryStore):
                     updated_at TEXT NOT NULL
                 )"""
             )
+            conversation_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(conversations)")
+            }
+            if "is_pinned" not in conversation_columns:
+                connection.execute(
+                    "ALTER TABLE conversations ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0"
+                )
 
     def create_conversation(self, title="Percakapan baru"):
         with self._connect() as connection:
@@ -381,7 +388,7 @@ class WorkspaceStore(MemoryStore):
     def list_conversations(self, limit=40):
         with self._connect() as connection:
             rows = connection.execute(
-                "SELECT id, title, updated_at FROM conversations ORDER BY id DESC LIMIT ?",
+                "SELECT id, title, updated_at, is_pinned FROM conversations ORDER BY is_pinned DESC, updated_at DESC, id DESC LIMIT ?",
                 (max(1, min(int(limit), 100)),),
             ).fetchall()
             return [dict(row) for row in rows]
@@ -389,7 +396,7 @@ class WorkspaceStore(MemoryStore):
     def get_conversation(self, conversation_id):
         with self._connect() as connection:
             row = connection.execute(
-                "SELECT id, title, messages, updated_at FROM conversations WHERE id = ?",
+                "SELECT id, title, messages, updated_at, is_pinned FROM conversations WHERE id = ?",
                 (int(conversation_id),),
             ).fetchone()
             if not row:
@@ -444,6 +451,21 @@ class WorkspaceStore(MemoryStore):
                 (title, datetime.now().isoformat(timespec="seconds"), int(conversation_id)),
             )
             return cursor.rowcount > 0
+
+    def toggle_conversation_pin(self, conversation_id, pinned=None):
+        """Pin or unpin a conversation; returns the resulting pin state."""
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT is_pinned FROM conversations WHERE id = ?", (int(conversation_id),)
+            ).fetchone()
+            if row is None:
+                return None
+            new_state = (not bool(row["is_pinned"])) if pinned is None else bool(pinned)
+            connection.execute(
+                "UPDATE conversations SET is_pinned = ?, updated_at = ? WHERE id = ?",
+                (int(new_state), datetime.now().isoformat(timespec="seconds"), int(conversation_id)),
+            )
+            return new_state
 
     def search_conversations(self, query, limit=40):
         """Search conversation titles and message bodies without exposing SQL wildcards."""

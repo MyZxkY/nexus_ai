@@ -11,7 +11,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - **COMPARE mode** untuk melihat dua model gratis berdampingan dan meminta sintesis NEXUS.
 - Pencarian referensi Wikipedia opsional tanpa API key tambahan.
 - Backup dan restore seluruh workspace (percakapan dan memori) dalam satu berkas JSON.
-- Ekspor percakapan ke JSON atau Markdown.
+- Ekspor percakapan ke JSON, Markdown, DOCX, dan PDF.
 - Deteksi model gratis berdasarkan harga prompt dan completion yang dilaporkan katalog OpenRouter.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, dan JS.
 - Workspace dengan riwayat percakapan persisten lokal, pencarian judul/isi chat, pengubahan judul, dan ekspor JSON.

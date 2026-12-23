@@ -44,6 +44,12 @@ class AuthStoreTests(unittest.TestCase):
         self.auth.clear_login_failures(username)
         self.assertTrue(self.auth.login_status(username, now=1305)[0])
 
+    def test_login_throttle_is_scoped_to_client(self):
+        for attempt in range(5):
+            self.auth.record_login_failure("target_user", now=2000 + attempt, client_key="client-a")
+        self.assertFalse(self.auth.login_status("target_user", now=2006, client_key="client-a")[0])
+        self.assertTrue(self.auth.login_status("target_user", now=2006, client_key="client-b")[0])
+
     def test_each_account_gets_a_separate_workspace(self):
         first = self.auth.register("first_user", "very-strong-pass-123")
         second = self.auth.register("second_user", "very-strong-pass-456")

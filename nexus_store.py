@@ -43,7 +43,7 @@ def render_store():
         if not API_URL or not PUBLIC_KEY:
             raise RuntimeError("Konfigurasi toko belum lengkap. Isi BANGUNWEB_TOKO_API_URL dan BANGUNWEB_TOKO_PUBLISHABLE_KEY di Streamlit Secrets.")
         # Login/register are server-side auth calls: BangunWeb requires sk_live_ + trusted client IP.
-        server_auth = path in ("/auth/login", "/auth/register", "/auth/exchange")
+        server_auth = path in ("/auth/login", "/auth/register")
         request_key = SECRET_KEY if server_auth else PUBLIC_KEY
         if server_auth and not SECRET_KEY:
             raise RuntimeError("Kunci rahasia toko belum terbaca. Pastikan BANGUNWEB_TOKO_SECRET_KEY berisi sk_live_ dari panel mitra, di level utama Streamlit Secrets, lalu Save dan Reboot.")

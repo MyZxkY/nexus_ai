@@ -31,6 +31,34 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertTrue(self.store.delete_conversation(chat_id))
         self.assertIsNone(self.store.get_conversation(chat_id))
 
+    def test_knowledge_documents_persist_and_can_be_managed(self):
+        doc_id = self.store.save_knowledge_document(
+            "panduan-proyek.md", ["NEXUS adalah workspace AI.", "Dokumen disimpan per akun."]
+        )
+        saved = self.store.list_knowledge_documents()
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(saved[0]["id"], doc_id)
+        self.assertEqual(saved[0]["chunks"], ["NEXUS adalah workspace AI.", "Dokumen disimpan per akun."])
+
+        # Reopening the same account database keeps the Knowledge Base available.
+        reopened = WorkspaceStore(path=self.store.path)
+        self.assertEqual(reopened.list_knowledge_documents()[0]["name"], "panduan-proyek.md")
+
+        updated_id = reopened.save_knowledge_document(
+            "panduan-proyek.md", ["Konten versi terbaru."]
+        )
+        self.assertEqual(updated_id, doc_id)
+        self.assertEqual(reopened.list_knowledge_documents()[0]["chunks"], ["Konten versi terbaru."])
+
+        self.assertTrue(reopened.delete_knowledge_document(doc_id))
+        self.assertEqual(reopened.list_knowledge_documents(), [])
+
+    def test_clear_knowledge_documents(self):
+        self.store.save_knowledge_document("a.txt", ["alpha"])
+        self.store.save_knowledge_document("b.txt", ["beta"])
+        self.store.clear_knowledge_documents()
+        self.assertEqual(self.store.list_knowledge_documents(), [])
+
     def test_memory_lifecycle_and_stats(self):
         memory_id = self.store.add("Preferensi bahasa Indonesia")
         self.assertEqual(self.store.list()[0]["content"], "Preferensi bahasa Indonesia")

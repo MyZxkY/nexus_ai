@@ -33,6 +33,10 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - AUTO fallback ke beberapa model gratis saat model utama gagal.
 - Batas panjang prompt dan lampiran (5 MB) untuk menjaga permintaan tetap terkendali.
 
+- **Ekspor percakapan** ke Markdown dan JSON langsung dari riwayat chat.
+- **Backup & restore lengkap** kini menyertakan dokumen Knowledge Base selain percakapan dan memori.
+- **Preferensi per akun** untuk mode AUTO/TEAM/COMPARE, model pilihan, kreativitas, dan riset web; otomatis dipulihkan saat login kembali.
+
 ## Menjalankan lokal
 
 ```bash

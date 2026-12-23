@@ -505,11 +505,17 @@ class WorkspaceStore(MemoryStore):
         if message_index < 0 or rating not in (-1, 1):
             raise ValueError("Rating harus berupa -1 atau 1 dan indeks pesan tidak boleh negatif.")
         with self._connect() as connection:
-            exists = connection.execute(
-                "SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)
+            conversation = connection.execute(
+                "SELECT messages FROM conversations WHERE id = ?", (conversation_id,)
             ).fetchone()
-            if not exists:
+            if not conversation:
                 return False
+            try:
+                messages = json.loads(conversation["messages"] or "[]")
+            except (TypeError, ValueError):
+                return False
+            if message_index >= len(messages) or messages[message_index].get("role") != "assistant":
+                raise ValueError("Rating hanya dapat diberikan pada jawaban NEXUS yang tersedia.")
             connection.execute(
                 """INSERT INTO message_feedback(conversation_id, message_index, rating, created_at)
                    VALUES (?, ?, ?, ?)

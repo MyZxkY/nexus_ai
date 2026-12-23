@@ -4,6 +4,7 @@ import zipfile
 
 from nexus_security import (
     validate_backup_payload,
+    validate_backup_documents,
     validate_office_archive,
     validate_upload_size,
 )
@@ -57,6 +58,26 @@ class BackupSecurityTests(unittest.TestCase):
                 "conversations": [{"messages": [{"role": "admin", "content": "x"}]}],
                 "memories": [],
             })
+
+    def test_valid_knowledge_backup_documents(self):
+        documents = validate_backup_documents([
+            {"name": "notes.md", "chunks": ["first chunk", "second chunk"]}
+        ])
+        self.assertEqual(documents[0]["name"], "notes.md")
+        self.assertEqual(len(documents[0]["chunks"]), 2)
+
+    def test_invalid_knowledge_backup_documents_are_rejected(self):
+        invalid = [
+            [{"name": "", "chunks": ["x"]}],
+            [{"name": "notes.md", "chunks": []}],
+            [{"name": "notes.md", "chunks": ["x" * 1201]}],
+            [{"name": "notes.md", "chunks": ["x"] * 81}],
+            [{}] * 21,
+        ]
+        for documents in invalid:
+            with self.subTest(documents=len(documents)):
+                with self.assertRaises(ValueError):
+                    validate_backup_documents(documents)
 
     def test_oversized_backup_collections_are_rejected(self):
         with self.assertRaises(ValueError):

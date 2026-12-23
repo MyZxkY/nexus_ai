@@ -107,6 +107,38 @@ class AuthStore:
             return None
         return {"id": row["id"], "username": row["username"]}
 
+
+    def get_or_create_google_user(self, subject, email, display_name=""):
+        """Map a verified Google OIDC subject to one stable NEXUS workspace."""
+        subject = str(subject).strip()
+        email = str(email).strip().lower()
+        if not subject or len(subject) > 255 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email):
+            raise ValueError("Identitas Google tidak valid.")
+        username = "g_" + hashlib.sha256(subject.encode("utf-8")).hexdigest()[:24]
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id, username FROM accounts WHERE username = ? COLLATE NOCASE",
+                (username,),
+            ).fetchone()
+        if row:
+            return {"id": row["id"], "username": email, "display_name": str(display_name)[:80]}
+        # Password is random and never exposed; Google is the only authentication path for this account.
+        password = uuid.uuid4().hex + uuid.uuid4().hex
+        try:
+            user = self.register(username, password)
+        except ValueError as exc:
+            if "sudah digunakan" not in str(exc):
+                raise
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT id, username FROM accounts WHERE username = ? COLLATE NOCASE",
+                    (username,),
+                ).fetchone()
+            if not row:
+                raise
+            user = {"id": row["id"], "username": row["username"]}
+        return {"id": user["id"], "username": email, "display_name": str(display_name)[:80]}
+
     def workspace_path(self, account_id):
         # Never use a user-supplied username as a filesystem path.
         safe_id = hashlib.sha256(str(account_id).encode("utf-8")).hexdigest()

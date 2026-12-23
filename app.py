@@ -159,6 +159,11 @@ if st.session_state.get("workspace_account_id") != current_user["id"]:
     st.session_state.conversation_id = WORKSPACE.create_conversation()
     st.session_state.messages = []
     st.session_state.knowledge_documents = []
+    st.session_state.model_attempts = 0
+    st.session_state.model_fallbacks = 0
+    st.session_state.model_successes = 0
+    st.session_state.last_model_latency = None
+    st.session_state.last_model_used = ""
 
 for key, value in {
     "model_attempts": 0, "model_fallbacks": 0, "model_successes": 0,

@@ -10,6 +10,26 @@ const STOPWORDS: &[&str] = &[
     "the", "this", "that", "with", "from", "what", "when", "where", "which",
 ];
 
+
+/// Validate an upload size before expensive parsing. Zero-byte files are rejected.
+pub fn validate_upload_size(size_bytes: u64, max_bytes: u64) -> bool {
+    size_bytes > 0 && size_bytes <= max_bytes
+}
+
+/// Accept only a plain filename; reject traversal, separators, control characters,
+/// and names that become empty after trimming.
+pub fn validate_filename(filename: &str) -> bool {
+    let name = filename.trim();
+    !name.is_empty()
+        && name.len() <= 180
+        && name != "."
+        && name != ".."
+        && !name.contains('/')
+        && !name.contains('\\\\')
+        && !name.chars().any(char::is_control)
+        && !name.contains("..")
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RankedChunk {
     pub score: f64,

@@ -1071,7 +1071,7 @@ with store_cols[0]:
     st.markdown("### 🛍️ NEXUS STORE · AI dalam satu tempat")
     st.caption("Lihat paket token, isi saldo lewat QRIS, kelola API key, dan lanjut ngobrol dengan AI dari akun toko BangunWeb.")
 with store_cols[1]:
-    st.page_link("pages/1_Store_AI.py", label="Buka Store & Token AI →", icon="🛒", use_container_width=True)
+    st.info("Buka halaman **1_Store_AI** dari menu navigasi halaman Streamlit untuk mengakses toko dan token AI.")
 
 # Workspace overview
 workspace_stats = WORKSPACE.stats()

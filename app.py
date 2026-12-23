@@ -1199,7 +1199,7 @@ if prompt:
         custom_instruction = str(st.session_state.get("custom_instructions", "")).strip()[:1200]
         if custom_instruction:
             task_instruction += "\n\nInstruksi pribadi pengguna (ikuti selama tidak bertentangan dengan keamanan dan instruksi sistem):\n" + custom_instruction
-            if image_payload and st.session_state.mode != "AUTO":
+        if image_payload and st.session_state.mode != "AUTO":
             raise RuntimeError("Analisis gambar saat ini tersedia di mode AUTO. Ganti mode sebelum mengirim gambar.")
         history = build_history()
         memory_context = MEMORY_STORE.context()

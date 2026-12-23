@@ -100,14 +100,15 @@ class AuthStore:
         return {"id": account_id, "username": username}
 
     @staticmethod
-    def _login_key(username):
+    def _login_key(username, client_key=""):
         normalized = str(username).strip().lower()[:30]
-        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        client = str(client_key or "")[:200]
+        return hashlib.sha256((normalized + "|" + client).encode("utf-8")).hexdigest()
 
-    def login_status(self, username, now=None):
+    def login_status(self, username, now=None, client_key=""):
         """Return (allowed, retry_seconds) using a DB-backed throttle across sessions."""
         now = float(time.time() if now is None else now)
-        key = self._login_key(username)
+        key = self._login_key(username, client_key)
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT lockout_until FROM login_throttle WHERE username_key = ?", (key,)
@@ -116,10 +117,10 @@ class AuthStore:
             return False, max(1, int(row["lockout_until"] - now + 0.999))
         return True, 0
 
-    def record_login_failure(self, username, now=None):
+    def record_login_failure(self, username, now=None, client_key=""):
         """Five failures in 15 minutes trigger a 5-minute pause."""
         now = float(time.time() if now is None else now)
-        key = self._login_key(username)
+        key = self._login_key(username, client_key)
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT failures, window_started, lockout_until FROM login_throttle WHERE username_key = ?",
@@ -139,8 +140,8 @@ class AuthStore:
                 (key, failures, started, lockout),
             )
 
-    def clear_login_failures(self, username):
-        key = self._login_key(username)
+    def clear_login_failures(self, username, client_key=""):
+        key = self._login_key(username, client_key)
         with self._connect() as connection:
             connection.execute("DELETE FROM login_throttle WHERE username_key = ?", (key,))
 

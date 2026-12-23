@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from nexus_core import WorkspaceStore
+from nexus_core import WorkspaceStore, rank_knowledge_chunks
 
 
 class WorkspaceStoreTests(unittest.TestCase):
@@ -74,6 +74,26 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.store.save_knowledge_document("b.txt", ["beta"])
         self.store.clear_knowledge_documents()
         self.assertEqual(self.store.list_knowledge_documents(), [])
+
+    def test_knowledge_retrieval_ranks_relevant_chunks(self):
+        documents = [
+            {"name": "database.md", "chunks": [
+                "PostgreSQL database indexing improves query performance.",
+                "A recipe for chocolate cake uses flour and cocoa.",
+                "Database backups should be tested and encrypted.",
+            ]},
+            {"name": "guide.md", "chunks": [
+                "SQLite database storage supports local workspace persistence."
+            ]},
+        ]
+        ranked = rank_knowledge_chunks("database indexing performance", documents)
+        self.assertGreaterEqual(len(ranked), 2)
+        self.assertEqual(ranked[0][3], "PostgreSQL database indexing improves query performance.")
+        self.assertNotIn("A recipe for chocolate cake uses flour and cocoa.", [item[3] for item in ranked])
+
+    def test_knowledge_retrieval_ignores_stopword_only_queries(self):
+        documents = [{"name": "notes.txt", "chunks": ["NEXUS workspace database"]}]
+        self.assertEqual(rank_knowledge_chunks("yang dan untuk", documents), [])
 
     def test_memory_lifecycle_and_stats(self):
         memory_id = self.store.add("Preferensi bahasa Indonesia")

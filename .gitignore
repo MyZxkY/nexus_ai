@@ -20,3 +20,7 @@ venv/
 nexus_memory.db
 nexus_memory.db-shm
 nexus_memory.db-wal
+
+# NEXUS account and per-user workspace databases
+nexus_accounts.db*
+nexus_users/

@@ -177,7 +177,7 @@ def render_store():
     if not customer:
         login_tab, register_tab = st.tabs(["Masuk", "Daftar"])
         with login_tab:
-            if bool((store.get("features") or {}).get("google_login")):
+            if True:  # Always show Google option; panel may return stale feature metadata.
                 if not SECRET_KEY or not SECRET_KEY.startswith("sk_live_"):
                     st.error("Login Google membutuhkan BANGUNWEB_TOKO_SECRET_KEY yang valid di Streamlit Secrets.")
                 else:

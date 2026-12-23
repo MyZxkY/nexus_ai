@@ -201,6 +201,31 @@ footer{visibility:hidden}
  .nx-status{font-size:8px;padding:7px 9px}
 }
 
+
+/* JARVIS-inspired command deck */
+.nx-command-deck{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(190px,.7fr);gap:18px;align-items:center;overflow:hidden;margin:8px 0 25px;padding:clamp(22px,4vw,38px);border:1px solid rgba(104,225,245,.3);border-radius:24px;background:radial-gradient(circle at 82% 48%,rgba(30,190,221,.14),transparent 25%),linear-gradient(120deg,#0d1b2a 0%,#11182b 56%,#101c2a 100%);box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 0 35px rgba(62,191,222,.035)}
+.nx-command-deck:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 49%,rgba(100,221,240,.045) 50%,transparent 51%);background-size:100% 7px;pointer-events:none;opacity:.45}
+.nx-kicker{color:#77e9f5;font-size:9px;font-weight:800;letter-spacing:2.6px;text-transform:uppercase}
+.nx-command-title{font:700 clamp(29px,5vw,49px)/1.03 'Space Grotesk',sans-serif;letter-spacing:-2px;color:#f4fbff;margin:12px 0}
+.nx-command-title span{background:linear-gradient(90deg,#8cf3f4,#9ba7ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nx-command-copy{max-width:510px;color:#a8bbce;font-size:13px;line-height:1.75}
+.nx-command-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.nx-command-meta span{padding:7px 10px;border:1px solid rgba(107,214,231,.22);border-radius:999px;background:rgba(13,38,53,.55);color:#bcecf2;font-size:9px;font-weight:700;letter-spacing:.8px}
+.nx-reactor-wrap{display:flex;align-items:center;justify-content:center;min-height:180px}
+.nx-reactor{position:relative;width:156px;height:156px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(108,232,247,.52);box-shadow:0 0 22px rgba(58,211,237,.13),inset 0 0 26px rgba(58,211,237,.12);background:radial-gradient(circle,rgba(82,222,242,.18) 0 9%,transparent 10% 28%,rgba(82,222,242,.07) 29% 30%,transparent 31%)}
+.nx-reactor:before,.nx-reactor:after{content:"";position:absolute;inset:12px;border:1px dashed rgba(113,226,241,.45);border-radius:50%;animation:nx-orbit 22s linear infinite}
+.nx-reactor:after{inset:27px;border-style:solid;border-color:rgba(164,157,255,.45);animation-direction:reverse;animation-duration:15s}
+.nx-reactor-core{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#d9fcff;font-size:21px;background:radial-gradient(circle,#48d9ec,#17617a 70%);box-shadow:0 0 28px rgba(66,220,245,.55)}
+@keyframes nx-orbit{to{transform:rotate(360deg)}}
+.nx-maker{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 0 8px;padding:13px 2px;border-top:1px solid rgba(129,174,204,.16);color:#8297ad;font-size:10px;letter-spacing:.7px}
+.nx-maker strong{color:#bdeef3;letter-spacing:1.2px}
+.nx-maker a{color:#8ceaf2;text-decoration:none}
+.nx-maker a:hover{text-decoration:underline}
+.nx-section{color:#7fdce8!important}
+[data-testid="stMetric"]{border-color:rgba(103,203,225,.2)!important}
+[data-testid="stChatMessage"]{backdrop-filter:blur(8px)}
+@media(max-width:680px){.nx-command-deck{grid-template-columns:1fr;padding:22px 19px;gap:4px}.nx-reactor-wrap{min-height:125px;justify-content:flex-start;padding-left:7px}.nx-reactor{width:112px;height:112px}.nx-reactor:before{inset:9px}.nx-reactor:after{inset:20px}.nx-reactor-core{width:34px;height:34px;font-size:17px}.nx-maker{font-size:9px}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -902,19 +927,24 @@ with st.sidebar:
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 
-# Header — compact workspace-first layout
+# Header — JARVIS-inspired command deck
 st.markdown("""
 <div class="nx-top">
   <div class="nx-logo">NEXUS<span>.</span></div>
-  <div class="nx-status">● AI WORKSPACE</div>
+  <div class="nx-status">● SYSTEM ONLINE</div>
 </div>
-<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 22px">
+<section class="nx-command-deck">
   <div>
-    <div style="font-size:clamp(25px,4vw,34px);font-weight:750;letter-spacing:-1.5px;color:#f3f6fc">Your workspace.</div>
-    <div style="font-size:13px;color:#9aa9bd;margin-top:5px">Tanya, analisis, dan bangun sesuatu bersama NEXUS AI.</div>
+    <div class="nx-kicker">NEXUS INTELLIGENCE SYSTEM · PERSONAL AI</div>
+    <div class="nx-command-title">Good to see you.<br/><span>How can I assist?</span></div>
+    <div class="nx-command-copy">Pusat kendali AI pribadi untuk berpikir, menganalisis, meneliti, dan membangun ide. Semua tools pentingmu dalam satu command center.</div>
+    <div class="nx-command-meta">
+      <span>✦ SMART ROUTING</span><span>◈ MULTI-AGENT</span><span>⌁ KNOWLEDGE CORE</span>
+    </div>
   </div>
-  <div style="font-size:11px;color:#91e7eb;border:1px solid #28505d;background:#10232d;padding:8px 12px;border-radius:999px">FREE-FIRST · SMART ROUTING</div>
-</div>
+  <div class="nx-reactor-wrap"><div class="nx-reactor"><div class="nx-reactor-core">✦</div></div></div>
+</section>
+<div class="nx-maker"><span>PERSONAL AI COMMAND CENTER</span><span>CREATED WITH ♥ BY <strong>MyZxKyY</strong></span></div>
 """, unsafe_allow_html=True)
 
 # Workspace overview

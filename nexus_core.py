@@ -376,6 +376,17 @@ class WorkspaceStore(MemoryStore):
                 connection.execute(
                     "ALTER TABLE conversations ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0"
                 )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS message_feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    conversation_id INTEGER NOT NULL,
+                    message_index INTEGER NOT NULL,
+                    rating INTEGER NOT NULL CHECK(rating IN (-1, 1)),
+                    created_at TEXT NOT NULL,
+                    UNIQUE(conversation_id, message_index),
+                    FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+                )"""
+            )
 
     def create_conversation(self, title="Percakapan baru"):
         with self._connect() as connection:
@@ -482,6 +493,50 @@ class WorkspaceStore(MemoryStore):
                 (pattern, pattern, max(1, min(int(limit), 100))),
             ).fetchall()
             return [dict(row) for row in rows]
+
+    def rate_message(self, conversation_id, message_index, rating):
+        """Save or update a thumbs-up/down rating for a message in this workspace."""
+        try:
+            conversation_id = int(conversation_id)
+            message_index = int(message_index)
+            rating = int(rating)
+        except (TypeError, ValueError):
+            raise ValueError("Referensi pesan atau rating tidak valid.")
+        if message_index < 0 or rating not in (-1, 1):
+            raise ValueError("Rating harus berupa -1 atau 1 dan indeks pesan tidak boleh negatif.")
+        with self._connect() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)
+            ).fetchone()
+            if not exists:
+                return False
+            connection.execute(
+                """INSERT INTO message_feedback(conversation_id, message_index, rating, created_at)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT(conversation_id, message_index)
+                   DO UPDATE SET rating = excluded.rating, created_at = excluded.created_at""",
+                (conversation_id, message_index, rating, datetime.now().isoformat(timespec="seconds")),
+            )
+            return True
+
+    def get_message_feedback(self, conversation_id):
+        """Return message-index to rating mapping for one conversation."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT message_index, rating FROM message_feedback WHERE conversation_id = ?",
+                (int(conversation_id),),
+            ).fetchall()
+            return {int(row["message_index"]): int(row["rating"]) for row in rows}
+
+    def feedback_summary(self):
+        """Return aggregate positive and negative feedback counts for this account."""
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS total, SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) AS positive, "
+                "SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END) AS negative FROM message_feedback"
+            ).fetchone()
+            return {"total": int(row["total"] or 0), "positive": int(row["positive"] or 0),
+                    "negative": int(row["negative"] or 0)}
 
     def save_knowledge_document(self, name, chunks):
         """Persist a bounded document and its retrieval chunks in this account workspace."""

@@ -31,7 +31,8 @@ def render_store():
             API_URL = API_URL[:-len(suffix)].rstrip("/")
     PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
     SECRET_KEY = secret("BANGUNWEB_TOKO_SECRET_KEY")
-    TIMEOUT = 20
+    CONNECT_TIMEOUT = 8
+    READ_TIMEOUT = 45
     # Persist only the rotating refresh token in a secure browser cookie.
     cookie_manager = stx.CookieManager(key="nexus_bw_cookie_manager")
     refresh_cookie_name = "nexus_bw_store_refresh_v1"
@@ -95,9 +96,27 @@ def render_store():
             h["Authorization"] = "Bearer " + st.session_state.bw_access
         if headers:
             h.update(headers)
-        response = requests.request(method, API_URL + "/toko/v1" + path, json=body, headers=h, timeout=TIMEOUT)
+        # Public catalogue endpoints can be briefly slow; retry safe GETs once.
+        attempts = 2 if method.upper() == "GET" else 1
+        response = None
+        for attempt in range(attempts):
+            try:
+                response = requests.request(
+                    method, API_URL + "/toko/v1" + path,
+                    json=body, headers=h,
+                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+                )
+                break
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+                if attempt + 1 >= attempts:
+                    raise RuntimeError(
+                        "Server toko BangunWeb terlalu lambat atau sedang tidak merespons "
+                        f"(endpoint {path}, batas baca {READ_TIMEOUT} detik). "
+                        "Coba buka Store lagi beberapa saat."
+                    )
+                time.sleep(1.2)
         if response.status_code == 401 and customer and st.session_state.get("bw_refresh"):
-            refreshed = requests.post(API_URL + "/toko/v1/auth/refresh", json={"refresh_token": st.session_state.bw_refresh}, headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"}, timeout=TIMEOUT)
+            refreshed = requests.post(API_URL + "/toko/v1/auth/refresh", json={"refresh_token": st.session_state.bw_refresh}, headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"}, timeout=(CONNECT_TIMEOUT, READ_TIMEOUT))
             if refreshed.ok:
                 data = refreshed.json()
                 st.session_state.bw_access = data["access_token"]
@@ -144,7 +163,7 @@ def render_store():
                     API_URL + "/toko/v1/auth/refresh",
                     json={"refresh_token": saved_refresh},
                     headers={"X-Toko-Key": PUBLIC_KEY, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0"},
-                    timeout=TIMEOUT,
+                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
                 )
                 if restored.ok:
                     save_session(restored.json())

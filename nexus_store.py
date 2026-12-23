@@ -130,8 +130,7 @@ def render_store():
     if not API_URL or not PUBLIC_KEY:
         st.error("Toko belum tersambung ke akun reseller BangunWeb.")
         st.markdown("Tambahkan dua nilai dari panel mitra → **Saluran → Website sendiri** ke Streamlit Secrets:")
-        st.code('BANGUNWEB_TOKO_API_URL = "https://alamat-toko-kamu"
-    BANGUNWEB_TOKO_PUBLISHABLE_KEY = "pk_live_..."')
+        st.code('BANGUNWEB_TOKO_API_URL = "https://alamat-toko-kamu"\\nBANGUNWEB_TOKO_PUBLISHABLE_KEY = "pk_live_..."')
         st.warning("Jangan masukkan kunci sk_live_ atau BANGUNWEB_API_KEY di halaman ini. Kunci publik pk_live_ memang untuk storefront.")
         return
     

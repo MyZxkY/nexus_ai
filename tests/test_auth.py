@@ -31,6 +31,19 @@ class AuthStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.auth.register("valid_user", "short")
 
+    def test_login_throttle_persists_across_sessions_and_resets(self):
+        username = "nexus_user"
+        for attempt in range(5):
+            self.auth.record_login_failure(username, now=1000 + attempt)
+        allowed, retry = self.auth.login_status(username, now=1005)
+        self.assertFalse(allowed)
+        self.assertGreater(retry, 0)
+        allowed, retry = self.auth.login_status(username, now=1305)
+        self.assertTrue(allowed)
+        self.assertEqual(retry, 0)
+        self.auth.clear_login_failures(username)
+        self.assertTrue(self.auth.login_status(username, now=1305)[0])
+
     def test_each_account_gets_a_separate_workspace(self):
         first = self.auth.register("first_user", "very-strong-pass-123")
         second = self.auth.register("second_user", "very-strong-pass-456")

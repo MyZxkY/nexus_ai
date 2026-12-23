@@ -226,8 +226,8 @@ with st.sidebar:
     st.caption("YOUR AI WORKSPACE")
     st.divider()
     mode = st.radio(
-        "Mode operasi", ["AUTO", "TEAM", "COMPARE"],
-        index=["AUTO", "TEAM", "COMPARE"].index(st.session_state.mode) if st.session_state.mode in ("AUTO", "TEAM", "COMPARE") else 0,
+        "Mode operasi", ["AUTO", "TEAM"],
+        index=0 if st.session_state.mode == "AUTO" else 1,
         horizontal=True,
     )
     st.session_state.mode = mode

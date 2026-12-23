@@ -466,11 +466,18 @@ with st.expander("＋ Lampirkan dokumen", expanded=False):
             try:
                 preview = pd.read_csv(io.BytesIO(uploaded.getvalue()), nrows=5000)
                 st.caption(f"Pratinjau maksimal 5.000 baris · {len(preview.columns)} kolom")
+                csv_metrics = st.columns(3)
+                csv_metrics[0].metric("Baris terbaca", f"{len(preview):,}")
+                csv_metrics[1].metric("Kolom", len(preview.columns))
+                csv_metrics[2].metric("Sel kosong", f"{int(preview.isna().sum().sum()):,}")
                 st.dataframe(preview.head(100), use_container_width=True)
                 numeric = preview.select_dtypes(include="number")
                 if not numeric.empty:
                     st.markdown("**Ringkasan kolom numerik**")
                     st.dataframe(numeric.describe().round(3), use_container_width=True)
+                    if len(numeric) > 1:
+                        st.markdown("**Tren data numerik · 200 baris pertama**")
+                        st.line_chart(numeric.iloc[:200, :4], use_container_width=True)
             except Exception as exc:
                 st.warning(f"Pratinjau CSV tidak tersedia: {exc}")
 

@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import os
@@ -19,6 +20,7 @@ MAX_FILE_CHARS = 25000
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PROMPT_CHARS = 20000
 MAX_HISTORY_MESSAGES = 12
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
 WORKSPACE = WorkspaceStore()
 MEMORY_STORE = WORKSPACE
 
@@ -280,7 +282,7 @@ with st.sidebar:
         horizontal=True,
     )
     st.session_state.mode = mode
-    web_search_enabled = st.checkbox("Cari referensi Wikipedia", value=False, help="Pencarian gratis tanpa API key tambahan. Referensi berasal dari Wikipedia.")
+    web_search_enabled = st.checkbox("Riset web + sumber", value=False, help="Cari referensi web publik gratis; verifikasi hasil sebelum digunakan.")
 
     options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
     ids = [item["id"] for item in options]
@@ -456,8 +458,8 @@ with st.expander("🧰 Tools cepat · Kalkulator", expanded=False):
 
 with st.expander("＋ Lampirkan dokumen", expanded=False):
     uploaded = st.file_uploader(
-        "TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, JS",
-        type=["txt", "md", "csv", "json", "pdf", "docx", "py", "html", "css", "js"],
+        "TXT, MD, CSV, JSON, PDF, DOCX, XLSX, PPTX, PY, HTML, CSS, JS, PNG, JPG, WEBP",
+        type=["txt", "md", "csv", "json", "pdf", "docx", "xlsx", "pptx", "py", "html", "css", "js", "png", "jpg", "jpeg", "webp"],
         key="nexus_upload",
     )
     if uploaded:

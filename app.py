@@ -37,6 +37,18 @@ MEMORY_STORE = None
 
 st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 
+# Always-visible workspace navigation: Store is rendered before the AI interface.
+_active_workspace = st.radio(
+    "Workspace",
+    ["✦ NEXUS AI", "◈ STORE · TOKEN & QRIS"],
+    horizontal=True,
+    key="nexus_workspace_choice",
+)
+if _active_workspace == "◈ STORE · TOKEN & QRIS":
+    render_store()
+    st.stop()
+
+
 def read_secret_value(secret_name):
     """Read a secret from Streamlit or environment without exposing its value."""
     candidates = [secret_name, secret_name.lower(), secret_name.replace("_", "")]
@@ -1046,14 +1058,7 @@ with st.sidebar:
     st.divider()
     st.caption("NEXUS AI · OpenRouter · Free models")
 
-# NEXUS unified workspace: mobile-friendly navigation between AI and Store.
-_active_workspace = st.radio(
-    "Pilih workspace",
-    ["✦ NEXUS AI", "◈ STORE · TOKEN & QRIS"],
-    horizontal=True,
-    label_visibility="collapsed",
-    key="nexus_workspace_choice",
-)
+# Workspace selector is rendered at the top of the app.
 if _active_workspace == "✦ NEXUS AI":
     # Header — JARVIS-inspired command deck
     st.markdown("""

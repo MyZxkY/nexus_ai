@@ -186,6 +186,38 @@ def ask_ai_with_fallback(api_key, preferred_model, messages, temperature, availa
         "Model utama dan model cadangan gagal. " + str(last_error or "Coba lagi nanti.")
     )
 
+def search_wikipedia(query, limit=4):
+    """Free public encyclopedia search with source links; no API key required."""
+    try:
+        response = requests.get(
+            "https://id.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "list": "search",
+                "srsearch": query[:180],
+                "srlimit": max(1, min(int(limit), 5)),
+                "format": "json",
+            },
+            headers={"User-Agent": "NEXUS-AI/1.0 (educational assistant)"},
+            timeout=12,
+        )
+        response.raise_for_status()
+        items = response.json().get("query", {}).get("search", [])
+        results = []
+        for item in items:
+            title = str(item.get("title", "")).strip()
+            snippet = str(item.get("snippet", "")).replace("<span class=\"searchmatch\">", "").replace("</span>", "")
+            if title:
+                results.append({
+                    "title": title,
+                    "snippet": snippet[:700],
+                    "url": "https://id.wikipedia.org/wiki/" + requests.utils.quote(title.replace(" ", "_")),
+                })
+        return results
+    except (requests.RequestException, ValueError):
+        return []
+
+
 def detect_task(prompt):
     p = prompt.lower()
     if any(word in p for word in ("kode", "coding", "python", "javascript", "program", "website", "bug", "html")):
@@ -231,6 +263,7 @@ with st.sidebar:
         horizontal=True,
     )
     st.session_state.mode = mode
+    web_search_enabled = st.checkbox("Cari referensi Wikipedia", value=False, help="Pencarian gratis tanpa API key tambahan. Referensi berasal dari Wikipedia.")
 
     options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
     ids = [item["id"] for item in options]
@@ -442,6 +475,18 @@ if prompt:
         task, task_instruction = detect_task(prompt)
         history = build_history()
         memory_context = MEMORY_STORE.context()
+        if web_search_enabled:
+            with st.spinner("Mencari referensi terbuka..."):
+                web_results = search_wikipedia(prompt, limit=4)
+            if web_results:
+                web_context = "\n\n".join(
+                    "Sumber: " + item["title"] + "\n" + item["snippet"] + "\nURL: " + item["url"]
+                    for item in web_results
+                )
+                task_instruction += "\n\nReferensi pencarian (periksa relevansi, jangan menganggapnya selalu lengkap):\n" + web_context
+                st.caption("Referensi pencarian ditambahkan: " + str(len(web_results)) + " hasil Wikipedia")
+            else:
+                st.info("Pencarian referensi tidak menemukan hasil atau layanan sedang tidak tersedia.")
         if memory_context:
             task_instruction += "\n\nKonteks memori yang disimpan pengguna (gunakan hanya bila relevan):\n" + memory_context
 

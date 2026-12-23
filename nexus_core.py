@@ -95,6 +95,8 @@ class MemoryStore:
     def __init__(self, path=None):
         self.path = path or os.getenv("NEXUS_MEMORY_DB", "nexus_memory.db")
         with self._connect() as connection:
+            if self.path != ":memory:":
+                connection.execute("PRAGMA journal_mode=WAL")
             connection.execute(
                 """CREATE TABLE IF NOT EXISTS memories (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -105,8 +107,10 @@ class MemoryStore:
 
     @contextmanager
     def _connect(self):
-        connection = sqlite3.connect(self.path, timeout=10)
+        connection = sqlite3.connect(self.path, timeout=15)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout=15000")
+        connection.execute("PRAGMA foreign_keys=ON")
         try:
             yield connection
             connection.commit()

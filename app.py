@@ -315,6 +315,37 @@ def extract_upload(upload):
         raise RuntimeError("Gunakan analisis gambar melalui lampiran visual pada versi berikutnya; file gambar belum dikirim ke model.")
     raise RuntimeError("Format tidak didukung. Gunakan TXT, MD, CSV, JSON, PDF, DOCX, PY, HTML, CSS, atau JS.")
 
+def build_docx_export(messages):
+    from docx import Document
+    document = Document()
+    document.add_heading('NEXUS AI - Riwayat Percakapan', 0)
+    for item in messages:
+        document.add_heading('Kamu' if item['role'] == 'user' else 'NEXUS AI', level=2)
+        document.add_paragraph(str(item.get('content', '')))
+        if item.get('model'): document.add_paragraph('Model: ' + str(item['model']))
+    output = io.BytesIO(); document.save(output); output.seek(0)
+    return output.getvalue()
+
+def build_pdf_export(messages):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from xml.sax.saxutils import escape
+    output = io.BytesIO()
+    document = SimpleDocTemplate(output, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=18*mm, bottomMargin=18*mm)
+    styles = getSampleStyleSheet()
+    body = ParagraphStyle('NexusBody', parent=styles['BodyText'], leading=14, spaceAfter=8)
+    story = [Paragraph('NEXUS AI - Riwayat Percakapan', styles['Title']), Spacer(1, 8)]
+    for item in messages:
+        role = 'Kamu' if item['role'] == 'user' else 'NEXUS AI'
+        story.append(Paragraph(escape(role), styles['Heading2']))
+        content = escape(str(item.get('content', ''))).replace(chr(10), '<br/>')
+        story.append(Paragraph(content, body))
+        if item.get('model'): story.append(Paragraph('Model: ' + escape(str(item['model'])), styles['Italic']))
+    document.build(story); output.seek(0)
+    return output.getvalue()
+
 def build_history():
     return [
         {"role": m["role"], "content": m["content"]}
@@ -778,4 +809,15 @@ if st.session_state.messages:
         data="# NEXUS AI · Riwayat Percakapan\n\n" + markdown_export,
         file_name="nexus-chat.md",
         mime="text/markdown",
+    )
+    export_cols = st.columns(2)
+    export_cols[0].download_button(
+        '↓ Ekspor DOCX', data=build_docx_export(st.session_state.messages),
+        file_name='nexus-chat.docx',
+        mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        use_container_width=True,
+    )
+    export_cols[1].download_button(
+        '↓ Ekspor PDF', data=build_pdf_export(st.session_state.messages),
+        file_name='nexus-chat.pdf', mime='application/pdf', use_container_width=True,
     )

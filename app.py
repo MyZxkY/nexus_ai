@@ -948,7 +948,7 @@ st.markdown("""
       <span>✦ SMART ROUTING</span><span>◈ MULTI-AGENT</span><span>⌁ KNOWLEDGE CORE</span>
     </div>
   </div>
-  <div class="nx-reactor-wrap"><div class="nx-reactor"><div class="nx-reactor-core">✦</div></div></div>
+  <div class="nx-reactor-wrap"><img src="https://raw.githubusercontent.com/MyZxkY/nexus_ai/main/assets/nexus-ghibli.webp" alt="NEXUS AI Ghibli artwork" style="width:100%;max-width:310px;aspect-ratio:4/5;object-fit:cover;border-radius:22px;border:1px solid rgba(108,232,247,.55);box-shadow:0 0 32px rgba(58,211,237,.24),0 18px 42px rgba(0,0,0,.35)"/></div>
 </section>
 <div class="nx-maker"><span>PERSONAL AI COMMAND CENTER</span><span>CREATED WITH ♥ BY <strong>MyZxKyY</strong></span></div>
 """, unsafe_allow_html=True)

@@ -73,7 +73,7 @@ class BackupSecurityTests(unittest.TestCase):
         self.assertEqual(len(documents[0]["chunks"]), 2)
 
     def test_backup_document_filename_traversal_is_rejected(self):
-        invalid_names = ("../private.txt", "folder\\\\secret.txt")
+        invalid_names = ("../private.txt", "folder\\secret.txt")
         for name in invalid_names:
             with self.subTest(name=name):
                 with self.assertRaises(ValueError):

@@ -141,7 +141,8 @@ def render_store():
         models = model_data.get("models", [])
     except Exception as exc:
         st.error("Tidak dapat memuat toko: " + str(exc))
-        st.stop()
+        st.info("Fitur NEXUS AI tetap bisa dipakai. Periksa URL toko dan publishable key di Streamlit Secrets, lalu coba buka tab Store lagi.")
+        return
     
     store_name = store.get("name") or "NEXUS Store"
     st.caption("Terhubung ke toko: **" + store_name + "**")

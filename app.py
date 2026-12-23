@@ -297,7 +297,8 @@ with st.sidebar:
     st.session_state.temperature = st.slider(
         "Kreativitas", 0.0, 1.5, float(st.session_state.temperature), 0.1
     )
-    conversations = WORKSPACE.list_conversations(limit=40)
+    chat_search = st.text_input("⌕ Cari riwayat chat", placeholder="Cari judul atau isi percakapan…", key="history_search")
+    conversations = WORKSPACE.search_conversations(chat_search, limit=40) if chat_search else WORKSPACE.list_conversations(limit=40)
     conversation_map = {item["id"]: item["title"] for item in conversations}
     if st.button("＋ Chat baru", use_container_width=True):
         st.session_state.conversation_id = WORKSPACE.create_conversation()
@@ -324,6 +325,17 @@ with st.sidebar:
             st.session_state.messages = []
             st.session_state.pop("workspace_conversation", None)
             st.rerun()
+        current_chat = WORKSPACE.get_conversation(st.session_state.conversation_id)
+        with st.expander("✎ Ubah judul percakapan", expanded=False):
+            current_title = current_chat["title"] if current_chat else "Percakapan baru"
+            new_title = st.text_input("Judul baru", value=current_title, max_chars=100, key="rename_chat_title")
+            if st.button("Simpan judul", key="rename_chat_button", use_container_width=True):
+                try:
+                    WORKSPACE.rename_conversation(st.session_state.conversation_id, new_title)
+                    st.success("Judul percakapan diperbarui.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
     with st.expander("🧠 Memori jangka panjang", expanded=False):
         st.caption("Memori disimpan lokal di SQLite. NEXUS hanya mengingat hal yang kamu simpan sendiri.")
         memory_draft = st.text_area("Simpan informasi untuk diingat", max_chars=2000, key="memory_draft")
@@ -411,6 +423,14 @@ st.markdown("""
   <div class="nx-overview-card"><div class="nx-overview-icon">↗</div><b>FREE-FIRST ENGINE</b><span>Prioritaskan model gratis dengan opsi cadangan otomatis.</span></div>
 </div>
 """, unsafe_allow_html=True)
+
+# Workspace overview
+workspace_stats = WORKSPACE.stats()
+st.markdown("<div class='nx-section'>WORKSPACE OVERVIEW</div>", unsafe_allow_html=True)
+metric_cols = st.columns(3)
+metric_cols[0].metric("Percakapan", workspace_stats["conversations"])
+metric_cols[1].metric("Pesan tersimpan", workspace_stats["messages"])
+metric_cols[2].metric("Memori", workspace_stats["memories"])
 
 with st.expander("🧰 Tools cepat · Kalkulator", expanded=False):
     expression = st.text_input("Ekspresi", placeholder="Contoh: sqrt(144) + 25 * 2", key="calc_expression")

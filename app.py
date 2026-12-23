@@ -738,11 +738,12 @@ if prompt:
                     model_id = selected_agents[index]["id"]
                     with st.spinner(f"{role} sedang bekerja..."):
                         try:
-                            model_name, result = ask_ai(
+                            model_name, result = ask_ai_with_fallback(
                                 api_key,
                                 model_id,
                                 [{"role": "system", "content": role_prompt + ("\n\nKonteks memori pengguna:\n" + memory_context if memory_context else "")}] + history,
                                 st.session_state.temperature,
+                                models,
                             )
                             results.append((role, model_name, result))
                             with st.expander(f"{role} · {model_name}", expanded=(index == 0)):
@@ -768,11 +769,12 @@ if prompt:
                 )
                 with st.spinner("NEXUS menyatukan hasil..."):
                     try:
-                        used_model, answer = ask_ai(
+                        used_model, answer = ask_ai_with_fallback(
                             api_key,
                             models[0]["id"],
                             [{"role": "user", "content": synthesis_prompt}],
                             st.session_state.temperature,
+                            models,
                         )
                     except Exception:
                         answer = "## Ringkasan hasil TEAM\n\n" + combined
@@ -793,14 +795,14 @@ if prompt:
                     with comparison_columns[index]:
                         st.markdown("**Model " + str(index + 1) + "**")
                         with st.spinner(model_item["name"] + " sedang menjawab..."):
-                            model_name, model_answer = ask_ai(api_key, model_item["id"], [{"role": "system", "content": task_instruction}] + history, st.session_state.temperature)
+                            model_name, model_answer = ask_ai_with_fallback(api_key, model_item["id"], [{"role": "system", "content": task_instruction}] + history, st.session_state.temperature, models)
                         comparison_results.append((model_name, model_answer))
                         st.markdown(model_answer)
                         st.caption(model_name)
                 comparison_text = "\n\n".join("### " + name + "\n" + body for name, body in comparison_results)
                 with st.spinner("NEXUS membandingkan hasil..."):
                     try:
-                        used_model, answer = ask_ai(api_key, models[0]["id"], [{"role": "user", "content": "Bandingkan jawaban dua model berikut. Jelaskan kesamaan, perbedaan, ketidakpastian, lalu berikan sintesis terbaik tanpa mengarang fakta.\n\n" + comparison_text}], st.session_state.temperature)
+                        used_model, answer = ask_ai_with_fallback(api_key, models[0]["id"], [{"role": "user", "content": "Bandingkan jawaban dua model berikut. Jelaskan kesamaan, perbedaan, ketidakpastian, lalu berikan sintesis terbaik tanpa mengarang fakta.\n\n" + comparison_text}], st.session_state.temperature, models)
                     except Exception:
                         used_model = "Compare fallback"
                         answer = "## Hasil perbandingan model\n\n" + comparison_text

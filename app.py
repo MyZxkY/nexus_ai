@@ -16,6 +16,7 @@ import streamlit as st
 from auth_store import AuthStore
 from nexus_core import WorkspaceStore, safe_calculate
 from nexus_router import rank_free_models
+from nexus_security import validate_upload_size, validate_office_archive, validate_backup_payload
 
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -559,21 +560,26 @@ def detect_task(prompt):
     return "GENERAL", "Jawab dengan akurat, jelas, langsung, dan mudah dipahami."
 
 def extract_upload(upload):
-    raw = upload.getvalue()
-    if len(raw) > MAX_UPLOAD_BYTES:
-        raise RuntimeError("Ukuran lampiran maksimal 5 MB agar aplikasi tetap stabil.")
+    try:
+        raw = validate_upload_size(upload.getvalue(), MAX_UPLOAD_BYTES)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
     name = upload.name.lower()
     if name.endswith((".txt", ".md", ".csv", ".json", ".py", ".html", ".css", ".js")):
         return raw.decode("utf-8", errors="replace")[:MAX_FILE_CHARS]
     if name.endswith(".pdf"):
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(raw))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)[:MAX_FILE_CHARS]
+        if len(reader.pages) > 100:
+            raise RuntimeError("PDF maksimal 100 halaman.")
+        return "\n".join(page.extract_text() or "" for page in reader.pages[:100])[:MAX_FILE_CHARS]
     if name.endswith(".docx"):
+        validate_office_archive(raw)
         from docx import Document
         doc = Document(io.BytesIO(raw))
         return "\n".join(p.text for p in doc.paragraphs)[:MAX_FILE_CHARS]
     if name.endswith((".xlsx", ".xlsm")):
+        validate_office_archive(raw)
         from openpyxl import load_workbook
         workbook = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
         chunks = []
@@ -586,6 +592,7 @@ def extract_upload(upload):
         workbook.close()
         return "\n".join(chunks)[:MAX_FILE_CHARS]
     if name.endswith(".pptx"):
+        validate_office_archive(raw)
         from pptx import Presentation
         deck = Presentation(io.BytesIO(raw))
         chunks = []
@@ -818,16 +825,16 @@ with st.sidebar:
         restore_file = st.file_uploader("Pulihkan backup NEXUS (.json)", type=["json"], key="nexus_restore")
         if restore_file and st.button("Pulihkan data backup", key="restore_workspace", use_container_width=True):
             try:
-                restore_data = json.loads(restore_file.getvalue().decode("utf-8"))
-                if restore_data.get("format") != "nexus-workspace-v1":
-                    raise ValueError("Format backup tidak dikenali.")
+                backup_raw = validate_upload_size(restore_file.getvalue(), MAX_UPLOAD_BYTES)
+                restore_data = json.loads(backup_raw.decode("utf-8"))
+                backup_chats, backup_memories = validate_backup_payload(restore_data)
                 restored_chats = 0
-                for saved_chat in restore_data.get("conversations", [])[:100]:
+                for saved_chat in backup_chats:
                     chat_id = WORKSPACE.create_conversation(str(saved_chat.get("title", "Chat hasil restore"))[:100])
                     WORKSPACE.save_conversation(chat_id, saved_chat.get("messages", [])[:100])
                     restored_chats += 1
                 restored_memories = 0
-                for saved_memory in restore_data.get("memories", [])[:100]:
+                for saved_memory in backup_memories:
                     if isinstance(saved_memory, dict) and saved_memory.get("content"):
                         MEMORY_STORE.add(str(saved_memory["content"])[:2000])
                         restored_memories += 1
@@ -938,10 +945,14 @@ with st.expander("＋ Lampirkan dokumen", expanded=False):
     if uploaded:
         st.caption(f"File siap dianalisis: {uploaded.name}")
         if uploaded.name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+            if len(uploaded.getvalue()) > MAX_IMAGE_BYTES:
+                st.error("Ukuran gambar maksimal 4 MB.")
+                st.stop()
             st.image(uploaded, caption="Gambar siap dianalisis oleh model vision.", use_container_width=True)
         if uploaded.name.lower().endswith(".csv"):
             try:
-                preview = pd.read_csv(io.BytesIO(uploaded.getvalue()), nrows=5000)
+                csv_raw = validate_upload_size(uploaded.getvalue(), MAX_UPLOAD_BYTES)
+                preview = pd.read_csv(io.BytesIO(csv_raw), nrows=5000)
                 st.caption(f"Pratinjau maksimal 5.000 baris · {len(preview.columns)} kolom")
                 csv_metrics = st.columns(3)
                 csv_metrics[0].metric("Baris terbaca", f"{len(preview):,}")

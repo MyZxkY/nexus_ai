@@ -1,4 +1,4 @@
-# NEXUS AI 2.1
+# NEXUS AI 3.0
 
 NEXUS AI kini memiliki dashboard workspace, pencarian riwayat percakapan, pengelolaan judul chat, dan ringkasan aktivitas workspace. Upgrade ini tetap mempertahankan mode AI dan alur gratis berbasis OpenRouter.
 
@@ -15,7 +15,9 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Sinkronisasi otomatis katalog model gratis OpenRouter untuk endpoint chat completions; hanya varian `:free` dengan input/output teks dan parameter yang kompatibel.
 - Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. Katalog di-cache 15 menit dan dapat diperbarui manual.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
-- Workspace dengan riwayat percakapan persisten lokal, pencarian judul/isi chat, pengubahan judul, dan ekspor JSON.
+- Workspace SQLite terisolasi per sesi browser, pencarian riwayat, pengubahan judul, dan ekspor JSON.
+- Privacy & Security Center untuk menghapus seluruh data sesi aktif.
+- Intelligence Analytics lokal: percobaan model, jawaban sukses, jumlah fallback, dan waktu respons.
 - Dashboard workspace yang menampilkan jumlah percakapan, pesan tersimpan, dan memori.
 - API key dari Streamlit Secrets atau environment variable.
 - Memori jangka panjang opsional yang disimpan lokal menggunakan SQLite; pengguna mengatur sendiri isi dan penghapusannya.
@@ -54,7 +56,7 @@ Untuk Streamlit Community Cloud, tambahkan key melalui **App settings → Secret
 
 Memori tidak disimpan otomatis dari chat. Tambahkan sendiri melalui panel **Memori jangka panjang**; kamu dapat menghapus satu memori atau seluruhnya. Workspace menyimpan riwayat chat secara lokal, bisa dipilih kembali dari sidebar, dan dapat dihapus. Secara default database berada di `nexus_memory.db` dan file tersebut diabaikan Git. Lokasi database dapat diubah dengan environment variable `NEXUS_MEMORY_DB`.
 
-Penyimpanan SQLite cocok untuk penggunaan lokal atau server dengan disk persisten. Pada hosting dengan filesystem sementara, seperti sebagian konfigurasi cloud gratis, data dapat hilang saat instance dibangun ulang atau tidur. Untuk persistensi cloud lintas deployment diperlukan database eksternal; fitur tersebut sengaja belum ditambahkan agar tetap gratis dan tidak meminta kredensial tambahan.
+Penyimpanan sesi menggunakan direktori sementara server. Ini membantu mencegah kebocoran antar-sesi, tetapi tidak memberikan akun/login atau sinkronisasi lintas perangkat. Pada hosting dengan filesystem sementara, data dapat hilang saat instance dibangun ulang atau tidur. Persistensi cloud lintas deployment membutuhkan database eksternal dan konfigurasi kredensial.
 
 Kalkulator di **Tools cepat** hanya menerima operasi dan fungsi matematika yang diizinkan; ia tidak menjalankan kode Python arbitrer.
 
@@ -71,3 +73,8 @@ Aplikasi dan workflow pemeriksaan ini tidak memerlukan biaya berlangganan tambah
 - Jangan menonaktifkan perlindungan XSRF/CORS bawaan Streamlit pada deployment publik.
 - Jangan commit `.env` atau `.streamlit/secrets.toml`.
 - Rotasi API key segera jika pernah terpublikasi.
+
+
+## Privasi dan batasan sesi
+
+Workspace dipisahkan berdasarkan ID sesi Streamlit yang dibuat acak. Ini bukan sistem autentikasi: data tidak dapat dipulihkan sebagai akun saat pengguna membuka sesi atau perangkat baru. Jangan menyimpan data sangat sensitif pada deployment publik. API key tetap harus disimpan di Streamlit Secrets atau environment variable.

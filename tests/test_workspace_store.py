@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from nexus_core import WorkspaceStore, rank_knowledge_chunks
 
@@ -90,6 +91,23 @@ class WorkspaceStoreTests(unittest.TestCase):
         self.assertGreaterEqual(len(ranked), 2)
         self.assertEqual(ranked[0][3], "PostgreSQL database indexing improves query performance.")
         self.assertNotIn("A recipe for chocolate cake uses flour and cocoa.", [item[3] for item in ranked])
+
+    def test_knowledge_retrieval_uses_python_fallback_without_rust(self):
+        original_import = __import__
+
+        def without_native(name, *args, **kwargs):
+            if name == "_nexus_engine":
+                raise ImportError("native extension intentionally unavailable")
+            return original_import(name, *args, **kwargs)
+
+        documents = [{"name": "guide.md", "chunks": [
+            "SQLite database persistence and workspace backup.",
+            "A recipe for chocolate cake.",
+        ]}]
+        with patch("builtins.__import__", side_effect=without_native):
+            ranked = rank_knowledge_chunks("SQLite database persistence", documents)
+        self.assertTrue(ranked)
+        self.assertIn("SQLite database persistence", ranked[0][3])
 
     def test_knowledge_retrieval_ignores_stopword_only_queries(self):
         documents = [{"name": "notes.txt", "chunks": ["NEXUS workspace database"]}]

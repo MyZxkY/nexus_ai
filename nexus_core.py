@@ -167,6 +167,10 @@ class AuthStore:
                     created_at TEXT NOT NULL
                 )"""
             )
+        try:
+            os.chmod(self.path, 0o600)
+        except OSError:
+            pass
 
     @contextmanager
     def _connect(self):
@@ -246,6 +250,10 @@ class AuthStore:
         safe_id = hashlib.sha256(str(account_id).encode("utf-8")).hexdigest()
         base_dir = os.getenv("NEXUS_DATA_DIR", "nexus_users")
         os.makedirs(base_dir, mode=0o700, exist_ok=True)
+        try:
+            os.chmod(base_dir, 0o700)
+        except OSError:
+            pass
         return os.path.join(base_dir, safe_id + ".db")
 
 

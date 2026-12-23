@@ -16,7 +16,7 @@ import streamlit as st
 from auth_store import AuthStore
 from nexus_core import WorkspaceStore, safe_calculate
 from nexus_router import rank_free_models
-from nexus_security import validate_upload_size, validate_office_archive, validate_backup_payload
+from nexus_security import validate_upload_size, validate_office_archive, validate_backup_payload, validate_backup_documents
 
 APP_NAME = "NEXUS AI"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -640,6 +640,17 @@ def retrieve_knowledge(query, documents, max_chars=6000):
     return "\n\n".join(selected)
 
 
+def build_markdown_export(messages, title="Riwayat Percakapan"):
+    """Create a portable Markdown transcript for the current chat."""
+    lines = ["# " + str(title)[:100], "", "_Diekspor dari NEXUS AI_", ""]
+    for item in messages:
+        role = "Kamu" if item.get("role") == "user" else "NEXUS AI"
+        lines.extend(["## " + role, "", str(item.get("content", "")), ""])
+        if item.get("model"):
+            lines.extend(["_Model: " + str(item["model"]) + "_", ""])
+    return "\n".join(lines)
+
+
 def build_docx_export(messages):
     from docx import Document
     document = Document()
@@ -772,6 +783,25 @@ with st.sidebar:
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
+        if current_chat and current_chat.get("messages"):
+            transcript = current_chat["messages"]
+            safe_title = re.sub(r"[^a-zA-Z0-9_-]+", "-", current_chat["title"]).strip("-").lower()[:48] or "chat"
+            st.download_button(
+                "Unduh chat sebagai Markdown",
+                data=build_markdown_export(transcript, current_chat["title"]),
+                file_name=f"nexus-{safe_title}.md",
+                mime="text/markdown",
+                key=f"export_chat_md_{st.session_state.conversation_id}",
+                use_container_width=True,
+            )
+            st.download_button(
+                "Unduh chat sebagai JSON",
+                data=json.dumps({"title": current_chat["title"], "messages": transcript}, ensure_ascii=False, indent=2),
+                file_name=f"nexus-{safe_title}.json",
+                mime="application/json",
+                key=f"export_chat_json_{st.session_state.conversation_id}",
+                use_container_width=True,
+            )
     with st.expander("🛡️ Privacy & Security Center", expanded=False):
         st.success("Workspace, riwayat chat, dan memori dipisahkan per akun NEXUS.")
         st.caption("Chat dan memori otomatis disimpan ke workspace akun ini. Saat ini penyimpanan masih SQLite lokal di server; pada Streamlit Cloud, data dapat hilang saat instance dibangun ulang. Gunakan Backup & restore sampai database cloud dikonfigurasi.")
@@ -823,6 +853,7 @@ with st.sidebar:
             "exported_at": datetime.now().isoformat(timespec="seconds"),
             "conversations": backup_conversations,
             "memories": MEMORY_STORE.list(limit=100),
+            "knowledge_documents": WORKSPACE.list_knowledge_documents(limit=20),
         }
         st.download_button(
             "Unduh backup seluruh workspace",
@@ -837,17 +868,23 @@ with st.sidebar:
                 backup_raw = validate_upload_size(restore_file.getvalue(), MAX_UPLOAD_BYTES)
                 restore_data = json.loads(backup_raw.decode("utf-8"))
                 backup_chats, backup_memories = validate_backup_payload(restore_data)
+                backup_documents = validate_backup_documents(restore_data.get("knowledge_documents", []))
                 restored_chats = 0
                 for saved_chat in backup_chats:
                     chat_id = WORKSPACE.create_conversation(str(saved_chat.get("title", "Chat hasil restore"))[:100])
                     WORKSPACE.save_conversation(chat_id, saved_chat.get("messages", [])[:100])
                     restored_chats += 1
+                restored_documents = 0
+                for saved_document in backup_documents:
+                    WORKSPACE.save_knowledge_document(saved_document["name"], saved_document["chunks"])
+                    restored_documents += 1
+                st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
                 restored_memories = 0
                 for saved_memory in backup_memories:
                     if isinstance(saved_memory, dict) and saved_memory.get("content"):
                         MEMORY_STORE.add(str(saved_memory["content"])[:2000])
                         restored_memories += 1
-                st.success(f"Berhasil memulihkan {restored_chats} chat dan {restored_memories} memori.")
+                st.success(f"Berhasil memulihkan {restored_chats} chat, {restored_memories} memori, dan {restored_documents} dokumen Knowledge Base.")
                 st.rerun()
             except Exception as exc:
                 st.error("Backup gagal dipulihkan: " + str(exc)[:250])

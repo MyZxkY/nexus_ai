@@ -125,7 +125,7 @@ class AuthStore:
                 "SELECT failures, window_started, lockout_until FROM login_throttle WHERE username_key = ?",
                 (key,),
             ).fetchone()
-            if not row or now - row["window_started"] >= 900 or row["lockout_until"] <= now:
+            if not row or now - row["window_started"] >= 900 or (row["lockout_until"] > 0 and row["lockout_until"] <= now):
                 failures, started = 1, now
             else:
                 failures, started = int(row["failures"]) + 1, row["window_started"]

@@ -475,10 +475,10 @@ class WorkspaceStore(MemoryStore):
         pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         with self._connect() as connection:
             rows = connection.execute(
-                """SELECT id, title, updated_at FROM conversations
+                """SELECT id, title, updated_at, is_pinned FROM conversations
                    WHERE title LIKE ? ESCAPE '\\'
                       OR messages LIKE ? ESCAPE '\\'
-                   ORDER BY updated_at DESC, id DESC LIMIT ?""",
+                   ORDER BY is_pinned DESC, updated_at DESC, id DESC LIMIT ?""",
                 (pattern, pattern, max(1, min(int(limit), 100))),
             ).fetchall()
             return [dict(row) for row in rows]

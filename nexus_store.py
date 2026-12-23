@@ -131,7 +131,6 @@ def render_store():
                 key="nexus_bw_refresh_cookie_set",
                 expires_at=datetime.utcnow() + timedelta(days=30),
                 path="/",
-                secure=True,
                 same_site="lax",
             )
 

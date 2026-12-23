@@ -221,7 +221,7 @@ try:
         claims = st.user
         subject = str(claims.get("sub") or "").strip()
         email = str(claims.get("email") or "").strip().lower()
-        if not subject or not email or claims.get("email_verified") is False:
+        if not subject or not email or claims.get("email_verified") is not True:
             st.error("Akun Google tidak memberikan email terverifikasi. Coba akun Google lain.")
             st.stop()
         google_user = AUTH_STORE.get_or_create_google_user(
@@ -273,15 +273,18 @@ if not st.session_state.authenticated_user:
                 login_password = st.text_input("Password", type="password", max_chars=128, key="login_password")
                 login_submit = st.form_submit_button("Masuk ke NEXUS", use_container_width=True)
             if login_submit:
-                if st.session_state.login_failures >= 8:
-                    st.error("Terlalu banyak percobaan. Coba lagi nanti.")
+                allowed, retry_seconds = AUTH_STORE.login_status(login_username)
+                if not allowed:
+                    st.error(f"Terlalu banyak percobaan. Coba lagi dalam {retry_seconds} detik.")
                 else:
                     user = AUTH_STORE.authenticate(login_username, login_password)
                     if user:
+                        AUTH_STORE.clear_login_failures(login_username)
                         st.session_state.authenticated_user = user
                         st.session_state.login_failures = 0
                         st.rerun()
                     else:
+                        AUTH_STORE.record_login_failure(login_username)
                         st.session_state.login_failures += 1
                         st.error("Username atau password salah.")
         with register_tab:

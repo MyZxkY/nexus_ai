@@ -236,6 +236,8 @@ for key, value in {
     "temperature": 0.7,
     "model_id": "openrouter/free",
     "web_search_enabled": False,
+    "response_style": "Natural",
+    "response_detail": "Seimbang",
 }.items():
     if key not in st.session_state:
         st.session_state[key] = value
@@ -355,7 +357,7 @@ if st.session_state.get("workspace_account_id") != current_user["id"]:
         st.session_state.messages = []
     st.session_state.knowledge_documents = WORKSPACE.list_knowledge_documents()
     saved_preferences = WORKSPACE.get_preferences()
-    for preference_key in ("mode", "model_id", "temperature", "web_search_enabled"):
+    for preference_key in ("mode", "model_id", "temperature", "web_search_enabled", "response_style", "response_detail"):
         if preference_key in saved_preferences:
             st.session_state[preference_key] = saved_preferences[preference_key]
     st.session_state.model_attempts = 0
@@ -741,6 +743,8 @@ with st.sidebar:
     )
     st.session_state.mode = mode
     web_search_enabled = st.checkbox("Riset web + sumber", key="web_search_enabled", help="Cari referensi web publik gratis; verifikasi hasil sebelum digunakan.")
+    st.session_state.response_style = st.selectbox("Gaya jawaban", ["Natural", "Profesional", "Tutor", "Ringkas"], index=["Natural", "Profesional", "Tutor", "Ringkas"].index(st.session_state.response_style) if st.session_state.response_style in ("Natural", "Profesional", "Tutor", "Ringkas") else 0, help="Atur karakter jawaban NEXUS.")
+    st.session_state.response_detail = st.selectbox("Kedalaman jawaban", ["Singkat", "Seimbang", "Mendalam"], index=["Singkat", "Seimbang", "Mendalam"].index(st.session_state.response_detail) if st.session_state.response_detail in ("Singkat", "Seimbang", "Mendalam") else 1)
 
     options = [{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models
     ids = [item["id"] for item in options]
@@ -770,6 +774,8 @@ with st.sidebar:
         "model_id": st.session_state.model_id,
         "temperature": st.session_state.temperature,
         "web_search_enabled": st.session_state.web_search_enabled,
+        "response_style": st.session_state.response_style,
+        "response_detail": st.session_state.response_detail,
     })
     chat_search = st.text_input("⌕ Cari riwayat chat", placeholder="Cari judul atau isi percakapan…", key="history_search")
     conversations = WORKSPACE.search_conversations(chat_search, limit=40) if chat_search else WORKSPACE.list_conversations(limit=40)
@@ -1117,6 +1123,18 @@ if prompt:
     try:
         api_key = get_api_key(ACTIVE_PROVIDER)
         task, task_instruction = detect_task(prompt)
+        style_guides = {
+            "Natural": "Gunakan bahasa yang alami, ramah, dan tidak kaku.",
+            "Profesional": "Gunakan nada profesional, presisi, dan terstruktur.",
+            "Tutor": "Bertindak sebagai tutor sabar: jelaskan konsep bertahap dan beri contoh sederhana.",
+            "Ringkas": "Utamakan jawaban langsung dan padat; hindari pengulangan.",
+        }
+        detail_guides = {
+            "Singkat": "Jawab singkat dengan inti dan langkah paling penting saja.",
+            "Seimbang": "Berikan detail secukupnya agar mudah dipahami dan langsung dipakai.",
+            "Mendalam": "Berikan analisis lebih lengkap, contoh, pertimbangan, dan langkah implementasi bila relevan.",
+        }
+        task_instruction += "\\n\\nPreferensi jawaban pengguna: " + style_guides.get(st.session_state.response_style, style_guides["Natural"]) + " " + detail_guides.get(st.session_state.response_detail, detail_guides["Seimbang"])
         if image_payload and st.session_state.mode != "AUTO":
             raise RuntimeError("Analisis gambar saat ini tersedia di mode AUTO. Ganti mode sebelum mengirim gambar.")
         history = build_history()

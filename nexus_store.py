@@ -16,6 +16,10 @@ def render_store():
         return str(os.getenv(name, default) or "").strip()
 
     API_URL = secret("BANGUNWEB_TOKO_API_URL").rstrip("/")
+    # Accept either the store origin or a pasted API base URL from the partner panel.
+    for suffix in ("/toko/v1", "/v1"):
+        if API_URL.lower().endswith(suffix):
+            API_URL = API_URL[:-len(suffix)].rstrip("/")
     PUBLIC_KEY = secret("BANGUNWEB_TOKO_PUBLISHABLE_KEY")
     SECRET_KEY = secret("BANGUNWEB_TOKO_SECRET_KEY")
     TIMEOUT = 20
@@ -36,8 +40,8 @@ def render_store():
         request_key = SECRET_KEY if server_auth else PUBLIC_KEY
         if server_auth and not SECRET_KEY:
             raise RuntimeError("Kunci rahasia toko belum terbaca. Pastikan BANGUNWEB_TOKO_SECRET_KEY berisi sk_live_ dari panel mitra, di level utama Streamlit Secrets, lalu Save dan Reboot.")
-        if server_auth and not SECRET_KEY.startswith("sk_"):
-            raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY bukan kunci rahasia sk_live_. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")
+        if server_auth and not SECRET_KEY.startswith("sk_live_"):
+            raise RuntimeError("BANGUNWEB_TOKO_SECRET_KEY harus berupa kunci rahasia sk_live_ dari toko yang sama. Jangan gunakan pk_live_ atau BANGUNWEB_API_KEY.")
         h = {"X-Toko-Key": request_key, "X-Mitra-Kit-Version": "NEXUS-AI/Store-1.0", "Accept": "application/json"}
         if server_auth:
             try:
@@ -69,7 +73,10 @@ def render_store():
             data = {}
         if not response.ok:
             error = data.get("error", {}) if isinstance(data, dict) else {}
-            raise RuntimeError(str(error.get("message") or "Permintaan toko gagal (" + str(response.status_code) + ")."))
+            message = str(error.get("message") or "Permintaan toko gagal.")
+            code = str(error.get("code") or error.get("type") or "unknown")
+            auth_mode = "secret" if server_auth and request_key.startswith("sk_live_") else ("public" if request_key.startswith("pk_") else "unknown")
+            raise RuntimeError(f"{message} [HTTP {response.status_code}; kode={code}; auth={auth_mode}; endpoint={path}]")
         return data
 
     def save_session(data):

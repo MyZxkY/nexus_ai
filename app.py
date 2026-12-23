@@ -24,27 +24,40 @@ st.set_page_config(page_title=APP_NAME, page_icon="✦", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
-.stApp{background:radial-gradient(ellipse at 50% -18%,#28203d 0%,#111018 38%,#09090c 75%);color:#f4f2f8;font-family:'DM Sans',sans-serif}
+:root{--nx-bg:#09090f;--nx-panel:#15131d;--nx-line:#302a3b;--nx-muted:#aaa2b8;--nx-accent:#b99aff}
+.stApp{background:radial-gradient(ellipse at 50% -18%,#332449 0%,#15121e 35%,var(--nx-bg) 76%);color:#f7f4fc;font-family:'DM Sans',sans-serif}
 header[data-testid="stHeader"]{background:transparent}
 #MainMenu,footer{visibility:hidden}
-.block-container{max-width:980px;padding:1.5rem 1.1rem 5rem}
-h1,h2,h3{font-family:'Manrope',sans-serif!important}
-.nx-top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 18px;border-bottom:1px solid #292632;margin-bottom:32px}
-.nx-logo{font:800 19px 'Manrope';letter-spacing:3px;color:#fff}
-.nx-logo span{color:#b69aff}
-.nx-status{color:#a9a2b8;font-size:11px;letter-spacing:1.2px}
-.nx-hero{text-align:center;padding:20px 0 26px}
-.nx-mark{display:inline-flex;width:54px;height:54px;align-items:center;justify-content:center;border:1px solid #51406e;border-radius:18px;color:#e5d9ff;font-size:25px;background:linear-gradient(145deg,#302344,#17131f)}
-.nx-hero h1{font-size:clamp(31px,5vw,47px);font-weight:800;margin:15px 0 7px;background:linear-gradient(90deg,#fff,#d7c6ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.nx-hero p{color:#a49caf;font-size:14px}
-.nx-chip{display:inline-block;border:1px solid #3a3348;color:#cfc2e8;background:#17141f;padding:6px 10px;border-radius:999px;font-size:11px;margin:4px}
-[data-testid="stChatMessage"]{background:#14131a;border:1px solid #2b2833;border-radius:16px;padding:15px}
-[data-testid="stChatInput"]{border:1px solid #49405b!important;border-radius:17px!important;background:#17151d!important}
-.stButton button,.stDownloadButton button{border-radius:12px;border:1px solid #40384e;background:#1b1822;color:#f3effb}
-.stButton button:hover,.stDownloadButton button:hover{border-color:#b69aff;background:#282136;color:white}
-[data-testid="stSidebar"]{background:#100f15;border-right:1px solid #2b2733}
+.block-container{max-width:1120px;padding:1.6rem 1.35rem 5rem}
+h1,h2,h3{font-family:'Manrope',sans-serif!important;letter-spacing:-.035em}
+h2{font-size:1.35rem!important}
+.nx-top{display:flex;justify-content:space-between;align-items:center;padding:10px 0 19px;border-bottom:1px solid #302a3b;margin-bottom:30px}
+.nx-logo{font:800 20px 'Manrope';letter-spacing:3px;color:#fff}
+.nx-logo span{color:var(--nx-accent)}
+.nx-status{color:#b8adc9;font-size:10px;letter-spacing:1.5px;border:1px solid #393047;background:#17131f;padding:7px 11px;border-radius:999px}
+.nx-hero{text-align:center;padding:22px 0 30px}
+.nx-mark{display:inline-flex;width:62px;height:62px;align-items:center;justify-content:center;border:1px solid #69518c;border-radius:21px;color:#f0e8ff;font-size:28px;background:linear-gradient(145deg,#44305f,#1b1725);box-shadow:0 12px 42px #9b70e51c}
+.nx-hero h1{font-size:clamp(34px,5vw,54px);font-weight:800;margin:16px 0 8px;background:linear-gradient(100deg,#fff 15%,#d9c6ff 55%,#a98bdf);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nx-hero p{color:#b4aabe;font-size:14px;max-width:560px;margin:0 auto 14px}
+.nx-chip{display:inline-block;border:1px solid #453951;color:#dfd2f5;background:#1a1622;padding:7px 12px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.7px;margin:4px}
+.nx-section{color:#a99eb9;font-size:10px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase;margin:22px 0 10px}
+[data-testid="stChatMessage"]{background:linear-gradient(145deg,#191722,#13121a);border:1px solid #302b3a;border-radius:18px;padding:17px 18px;margin:12px 0;box-shadow:0 10px 28px #00000014}
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){background:#211b2b;border-color:#49395e}
+[data-testid="stChatInput"]{border:1px solid #55466a!important;border-radius:19px!important;background:#17141f!important;box-shadow:0 8px 28px #00000025}
+[data-testid="stChatInput"] textarea{color:#f8f5ff!important}
+.stButton button,.stDownloadButton button{min-height:42px;border-radius:13px;border:1px solid #453b54;background:linear-gradient(145deg,#211c2a,#191620);color:#f5f0fc;font-weight:600;transition:all .18s ease}
+.stButton button:hover,.stDownloadButton button:hover{border-color:#c1a2ff;background:#30243e;color:white;transform:translateY(-1px)}
+.stButton button:focus-visible,.stDownloadButton button:focus-visible{outline:2px solid #c5a7ff;outline-offset:2px}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#14111b,#0d0c12);border-right:1px solid #302a3b}
 [data-testid="stSidebar"] *{color:#eeeaf5}
-@media(max-width:640px){.block-container{padding:.8rem .8rem 4rem}.nx-top{margin-bottom:20px}}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,[data-testid="stSidebar"] label{color:#c7bfd1}
+[data-testid="stSelectbox"]>div,[data-testid="stTextInput"]>div>div,[data-testid="stTextArea"]>div>div{background:#191621;border-color:#393144;border-radius:12px}
+[data-testid="stSlider"] [role="slider"]{background:#c0a0ff}
+[data-testid="stExpander"]{border:1px solid #332d3d!important;border-radius:14px!important;background:#14121a!important}
+[data-testid="stFileUploader"]{border:1px dashed #5a4a6d;border-radius:14px;background:#17141e}
+[data-testid="stDataFrame"]{border:1px solid #393243;border-radius:12px;overflow:hidden}
+hr{border-color:#302a3b!important}
+@media(max-width:640px){.block-container{padding:.8rem .8rem 4rem}.nx-top{margin-bottom:20px}.nx-hero{padding:15px 0 22px}.nx-hero h1{font-size:34px}.nx-status{font-size:9px;letter-spacing:.7px}.nx-chip{font-size:9px;padding:6px 9px}[data-testid="stChatMessage"]{padding:13px;border-radius:15px}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -300,10 +313,10 @@ st.markdown("""
 <div class="nx-hero">
   <div class="nx-mark">✦</div>
   <h1>Intelligence, unified.</h1>
-  <p>Satu ruang untuk bertanya, berpikir, membuat, dan menemukan.</p>
-  <span class="nx-chip">SMART ROUTING</span>
-  <span class="nx-chip">MULTI-AGENT TEAM</span>
-  <span class="nx-chip">FREE MODELS</span>
+  <p>Ruang kerja AI untuk ide, analisis, kreativitas, dan solusi dalam satu tempat.</p>
+  <span class="nx-chip">✧ SMART ROUTING</span>
+  <span class="nx-chip">◈ MULTI-AGENT TEAM</span>
+  <span class="nx-chip">◇ FREE MODELS</span>
 </div>
 """, unsafe_allow_html=True)
 

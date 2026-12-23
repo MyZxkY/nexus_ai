@@ -290,7 +290,7 @@ with st.sidebar:
     options = ([{"id": "openrouter/free", "name": "NEXUS Smart Router"}] + models) if provider_choice == "OpenRouter" else models
     ids = [item["id"] for item in options]
     if st.session_state.model_id not in ids:
-        st.session_state.model_id = "openrouter/free"
+        st.session_state.model_id = options[0]["id"]
     selected = st.selectbox(
         "Pilih model",
         options,

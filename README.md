@@ -13,7 +13,7 @@ Aplikasi asisten AI berbasis Streamlit dan OpenRouter. Dirancang agar dapat dija
 - Backup dan restore seluruh workspace (percakapan dan memori) dalam satu berkas JSON.
 - Ekspor percakapan ke JSON, Markdown, DOCX, dan PDF.
 - Sinkronisasi otomatis katalog model gratis OpenRouter untuk endpoint chat completions; hanya varian `:free` dengan input/output teks dan parameter yang kompatibel.
-- Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. Katalog di-cache 15 menit dan dapat diperbarui manual.
+- Urutan model berdasarkan popularitas katalog; fallback hingga enam kandidat gratis di AUTO, TEAM, dan COMPARE. AUTO memberi peringkat kandidat fallback berdasarkan jenis tugas (coding, analisis, kreatif, umum) dan metadata kemampuan model, termasuk dukungan gambar. Katalog di-cache 15 menit dan dapat diperbarui manual.
 - Lampiran TXT, MD, CSV, JSON, PDF, DOCX, XLSX, XLSM, PPTX, PY, HTML, CSS, JS, PNG, JPG, JPEG, dan WEBP.
 - Login/register/logout akun NEXUS dengan username unik dan password hash PBKDF2-HMAC-SHA256 bersalt.
 - Workspace SQLite terpisah per akun, sehingga riwayat dan memori tidak bercampur antar-akun.
@@ -65,7 +65,7 @@ Kalkulator di **Tools cepat** hanya menerima operasi dan fungsi matematika yang 
 
 ## Pemeriksaan otomatis
 
-GitHub Actions menjalankan instalasi dependensi, pemeriksaan sintaks Python, dan unit test untuk memori, workspace, serta kalkulator pada setiap push ke `main` dan pull request.
+GitHub Actions menjalankan instalasi dependensi, pemeriksaan sintaks seluruh modul runtime, verifikasi import autentikasi/workspace/router, dan unit test untuk autentikasi serta pemeringkatan model pada setiap push ke `main` dan pull request.
 
 ## Biaya dan batas layanan
 

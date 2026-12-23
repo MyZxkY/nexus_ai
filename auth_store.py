@@ -112,7 +112,7 @@ class AuthStore:
         """Map a verified Google OIDC subject to one stable NEXUS workspace."""
         subject = str(subject).strip()
         email = str(email).strip().lower()
-        if not subject or len(subject) > 255 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email):
+        if not subject or len(subject) > 255 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             raise ValueError("Identitas Google tidak valid.")
         username = "g_" + hashlib.sha256(subject.encode("utf-8")).hexdigest()[:24]
         with self._connect() as connection:

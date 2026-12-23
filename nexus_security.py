@@ -16,7 +16,16 @@ def _native_filename_is_safe(name):
         from _nexus_engine import validate_filename_py
         return bool(validate_filename_py(name))
     except (ImportError, OSError, RuntimeError):
-        return True
+        return (
+            isinstance(name, str)
+            and bool(name.strip())
+            and len(name) <= 180
+            and name.strip() not in (".", "..")
+            and "/" not in name
+            and "\\\\" not in name
+            and ".." not in name
+            and not any(ord(char) < 32 or ord(char) == 127 for char in name)
+        )
 
 
 def validate_upload_size(raw, max_bytes=MAX_UPLOAD_BYTES):
